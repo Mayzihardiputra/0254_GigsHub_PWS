@@ -1,0 +1,41 @@
+{
+  "name": "0254_gigshub_pws",
+  "version": "1.0.0",
+  "description": "REST API backend GigsHub (event & concert companion) - Final Project Pengembangan Web Service",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "db:sync": "node scripts/sync.js",
+    "db:seed": "node scripts/seed.js",
+    "test": "node --test \"tests/**/*.test.js\""
+  },
+  "keywords": [
+    "express",
+    "sequelize",
+    "postgresql",
+    "jwt",
+    "swagger",
+    "vercel"
+  ],
+  "author": "Mayzi Try Hardi Putra",
+  "license": "ISC",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-validator": "^7.3.2",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.8"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
