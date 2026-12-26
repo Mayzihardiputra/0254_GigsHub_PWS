@@ -18,7 +18,12 @@ module.exports = (sequelize, DataTypes) => {
     harga: {
       type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
-      validate: { min: 0 }
+      validate: { min: 0 },
+      // PostgreSQL mengembalikan DECIMAL sebagai teks; diubah ke angka untuk JSON.
+      get() {
+        const value = this.getDataValue('harga');
+        return value === null || value === undefined ? value : Number(value);
+      }
     },
     kuota: {
       type: DataTypes.INTEGER,
@@ -55,6 +60,24 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true
+    },
+    // Dua kolom VIRTUAL berikut dihitung saat dibaca, tidak disimpan di database.
+    sisa_kuota: {
+      type: DataTypes.VIRTUAL(DataTypes.INTEGER, ['kuota', 'terjual']),
+      get() {
+        return this.kuota - this.terjual;
+      }
+    },
+    // Label status penjualan berdasarkan waktu server (FR-27, FR-30).
+    status_penjualan: {
+      type: DataTypes.VIRTUAL(DataTypes.STRING, ['is_active', 'mulai_jual', 'akhir_jual', 'kuota', 'terjual']),
+      get() {
+        const now = new Date();
+        if (!this.is_active || now > new Date(this.akhir_jual)) return 'DITUTUP';
+        if (this.terjual >= this.kuota) return 'HABIS';
+        if (now < new Date(this.mulai_jual)) return 'BELUM_DIJUAL';
+        return 'DIJUAL';
+      }
     }
   }, {
     tableName: 'ticket_categories',
