@@ -1,0 +1,547 @@
+{
+  "tags": [
+    {
+      "name": "Kategori Tiket",
+      "description": "CRUDS kategori tiket (Presale, Regular, VIP) pada event"
+    }
+  ],
+  "schemas": {
+    "StatusPenjualan": {
+      "type": "string",
+      "enum": [
+        "BELUM_DIJUAL",
+        "DIJUAL",
+        "HABIS",
+        "DITUTUP"
+      ]
+    },
+    "TicketCategory": {
+      "type": "object",
+      "properties": {
+        "id_kategori_tiket": {
+          "type": "integer",
+          "example": 1
+        },
+        "id_event": {
+          "type": "integer",
+          "example": 1
+        },
+        "nama_kategori": {
+          "type": "string",
+          "example": "VIP",
+          "maxLength": 50
+        },
+        "harga": {
+          "type": "number",
+          "minimum": 0,
+          "example": 750000
+        },
+        "kuota": {
+          "type": "integer",
+          "example": 200,
+          "minimum": 1
+        },
+        "maks_per_pesanan": {
+          "type": "integer",
+          "example": 4,
+          "minimum": 1,
+          "maximum": 10,
+          "default": 5
+        },
+        "mulai_jual": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-01-10T10:00:00+07:00"
+        },
+        "akhir_jual": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-19T23:59:00+07:00"
+        },
+        "deskripsi": {
+          "type": "string",
+          "example": "Area depan panggung.",
+          "nullable": true
+        },
+        "is_active": {
+          "type": "boolean",
+          "default": true,
+          "example": true
+        },
+        "terjual": {
+          "type": "integer",
+          "example": 45
+        },
+        "sisa_kuota": {
+          "type": "integer",
+          "example": 155
+        },
+        "status_penjualan": {
+          "$ref": "#/components/schemas/StatusPenjualan"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "CreateTicketCategoryRequest": {
+      "type": "object",
+      "required": [
+        "nama_kategori",
+        "harga",
+        "kuota",
+        "mulai_jual",
+        "akhir_jual"
+      ],
+      "properties": {
+        "nama_kategori": {
+          "type": "string",
+          "example": "VIP",
+          "maxLength": 50
+        },
+        "harga": {
+          "type": "number",
+          "minimum": 0,
+          "example": 750000
+        },
+        "kuota": {
+          "type": "integer",
+          "example": 200,
+          "minimum": 1
+        },
+        "maks_per_pesanan": {
+          "type": "integer",
+          "example": 4,
+          "minimum": 1,
+          "maximum": 10,
+          "default": 5
+        },
+        "mulai_jual": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-01-10T10:00:00+07:00"
+        },
+        "akhir_jual": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-19T23:59:00+07:00"
+        },
+        "deskripsi": {
+          "type": "string",
+          "example": "Area depan panggung.",
+          "nullable": true
+        },
+        "is_active": {
+          "type": "boolean",
+          "default": true,
+          "example": true
+        }
+      }
+    },
+    "UpdateTicketCategoryRequest": {
+      "type": "object",
+      "properties": {
+        "nama_kategori": {
+          "type": "string",
+          "example": "VIP",
+          "maxLength": 50
+        },
+        "harga": {
+          "type": "number",
+          "minimum": 0,
+          "example": 750000
+        },
+        "kuota": {
+          "type": "integer",
+          "example": 200,
+          "minimum": 1
+        },
+        "maks_per_pesanan": {
+          "type": "integer",
+          "example": 4,
+          "minimum": 1,
+          "maximum": 10,
+          "default": 5
+        },
+        "mulai_jual": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-01-10T10:00:00+07:00"
+        },
+        "akhir_jual": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-19T23:59:00+07:00"
+        },
+        "deskripsi": {
+          "type": "string",
+          "example": "Area depan panggung.",
+          "nullable": true
+        },
+        "is_active": {
+          "type": "boolean",
+          "default": true,
+          "example": true
+        }
+      },
+      "example": {
+        "kuota": 250,
+        "is_active": true
+      }
+    },
+    "TicketCategoryResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/components/schemas/TicketCategory"
+        }
+      }
+    },
+    "TicketCategoryListResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TicketCategory"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/events/{id}/ticket-categories": {
+      "get": {
+        "tags": [
+          "Kategori Tiket"
+        ],
+        "summary": "Daftar dan pencarian kategori tiket event",
+        "description": "User hanya melihat kategori aktif; Organizer melihat semua kategori pada event miliknya.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari nama kategori",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filter status penjualan",
+            "schema": {
+              "$ref": "#/components/schemas/StatusPenjualan"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar kategori tiket",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketCategoryListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Bukan pemilik event (khusus Organizer)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Kategori Tiket"
+        ],
+        "summary": "Tambah kategori tiket (Organizer)",
+        "description": "Role: ORGANIZER pemilik event. Akhir jual tidak boleh melewati tanggal mulai event. Tanggal memakai ISO 8601; tanpa zona waktu dianggap WIB.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTicketCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Kategori ditambahkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketCategoryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nama kategori sudah ada pada event ini",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/ticket-categories/{id}": {
+      "put": {
+        "tags": [
+          "Kategori Tiket"
+        ],
+        "summary": "Ubah kategori tiket (Organizer)",
+        "description": "Role: ORGANIZER pemilik event. Kirim hanya field yang ingin diubah. Tanggal memakai ISO 8601; tanpa zona waktu dianggap WIB.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID kategori tiket",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTicketCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kategori diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketCategoryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kategori tiket tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Kuota di bawah jumlah terjual, harga terkunci, atau nama sudah ada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Kategori Tiket"
+        ],
+        "summary": "Hapus kategori tiket (Organizer)",
+        "description": "Role: ORGANIZER pemilik event. Hanya bila belum ada pesanan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID kategori tiket",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kategori tiket tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Kategori sudah memiliki pesanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    }
+  }
+}

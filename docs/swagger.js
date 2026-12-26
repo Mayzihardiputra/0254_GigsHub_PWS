@@ -1,5 +1,22 @@
 const express = require('express');
-const openapi = require('./openapi.json');
+const base = require('./openapi.json');
+
+// openapi.json berisi info umum dan autentikasi; fitur lain disimpan per file di docs/modules.
+const modules = [
+  require('./modules/event.json'),
+  require('./modules/lineup.json'),
+  require('./modules/ticketCategory.json')
+];
+
+const openapi = {
+  ...base,
+  tags: [...base.tags, ...modules.flatMap((item) => item.tags)],
+  components: {
+    ...base.components,
+    schemas: Object.assign({}, base.components.schemas, ...modules.map((item) => item.schemas))
+  },
+  paths: Object.assign({}, base.paths, ...modules.map((item) => item.paths))
+};
 
 const router = express.Router();
 const swaggerCDN = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0';

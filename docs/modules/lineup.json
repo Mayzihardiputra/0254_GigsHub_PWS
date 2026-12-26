@@ -1,0 +1,487 @@
+{
+  "tags": [
+    {
+      "name": "Lineup",
+      "description": "CRUDS lineup artis pada event"
+    }
+  ],
+  "schemas": {
+    "Lineup": {
+      "type": "object",
+      "properties": {
+        "id_lineup": {
+          "type": "integer",
+          "example": 1
+        },
+        "id_event": {
+          "type": "integer",
+          "example": 1
+        },
+        "nama_artis": {
+          "type": "string",
+          "example": "Senja Trio",
+          "maxLength": 100
+        },
+        "genre": {
+          "type": "string",
+          "example": "Jazz",
+          "maxLength": 50
+        },
+        "panggung": {
+          "type": "string",
+          "example": "Main Stage",
+          "maxLength": 50
+        },
+        "waktu_mulai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T19:00:00+07:00"
+        },
+        "waktu_selesai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T20:00:00+07:00"
+        },
+        "urutan_tampil": {
+          "type": "integer",
+          "example": 1,
+          "minimum": 1
+        },
+        "deskripsi": {
+          "type": "string",
+          "example": "Penampil pembuka.",
+          "nullable": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "CreateLineupRequest": {
+      "type": "object",
+      "required": [
+        "nama_artis",
+        "genre",
+        "panggung",
+        "waktu_mulai",
+        "waktu_selesai",
+        "urutan_tampil"
+      ],
+      "properties": {
+        "nama_artis": {
+          "type": "string",
+          "example": "Senja Trio",
+          "maxLength": 100
+        },
+        "genre": {
+          "type": "string",
+          "example": "Jazz",
+          "maxLength": 50
+        },
+        "panggung": {
+          "type": "string",
+          "example": "Main Stage",
+          "maxLength": 50
+        },
+        "waktu_mulai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T19:00:00+07:00"
+        },
+        "waktu_selesai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T20:00:00+07:00"
+        },
+        "urutan_tampil": {
+          "type": "integer",
+          "example": 1,
+          "minimum": 1
+        },
+        "deskripsi": {
+          "type": "string",
+          "example": "Penampil pembuka.",
+          "nullable": true
+        }
+      }
+    },
+    "UpdateLineupRequest": {
+      "type": "object",
+      "properties": {
+        "nama_artis": {
+          "type": "string",
+          "example": "Senja Trio",
+          "maxLength": 100
+        },
+        "genre": {
+          "type": "string",
+          "example": "Jazz",
+          "maxLength": 50
+        },
+        "panggung": {
+          "type": "string",
+          "example": "Main Stage",
+          "maxLength": 50
+        },
+        "waktu_mulai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T19:00:00+07:00"
+        },
+        "waktu_selesai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T20:00:00+07:00"
+        },
+        "urutan_tampil": {
+          "type": "integer",
+          "example": 1,
+          "minimum": 1
+        },
+        "deskripsi": {
+          "type": "string",
+          "example": "Penampil pembuka.",
+          "nullable": true
+        }
+      },
+      "example": {
+        "panggung": "Second Stage",
+        "urutan_tampil": 2
+      }
+    },
+    "LineupResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/components/schemas/Lineup"
+        }
+      }
+    },
+    "LineupListResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Lineup"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/events/{id}/lineups": {
+      "get": {
+        "tags": [
+          "Lineup"
+        ],
+        "summary": "Rundown dan pencarian lineup event",
+        "description": "Diurutkan menurut waktu mulai dan urutan tampil.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari nama artis atau genre",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "panggung",
+            "in": "query",
+            "description": "Filter panggung, contoh: Main Stage",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar lineup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Bukan pemilik event (khusus Organizer)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Lineup"
+        ],
+        "summary": "Tambah lineup (Organizer)",
+        "description": "Role: ORGANIZER pemilik event. Jadwal harus di dalam jadwal event dan tidak bentrok pada panggung yang sama. Tanggal memakai ISO 8601; tanpa zona waktu dianggap WIB.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLineupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Lineup ditambahkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/lineups/{id}": {
+      "put": {
+        "tags": [
+          "Lineup"
+        ],
+        "summary": "Ubah lineup (Organizer)",
+        "description": "Role: ORGANIZER pemilik event. Kirim hanya field yang ingin diubah. Tanggal memakai ISO 8601; tanpa zona waktu dianggap WIB.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID lineup",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLineupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lineup diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lineup tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Lineup"
+        ],
+        "summary": "Hapus lineup (Organizer)",
+        "description": "Role: ORGANIZER pemilik event.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID lineup",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lineup tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Event sudah SELESAI",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,792 @@
+{
+  "tags": [
+    {
+      "name": "Event",
+      "description": "CRUDS event oleh Organizer dan katalog event untuk User"
+    }
+  ],
+  "schemas": {
+    "EventStatus": {
+      "type": "string",
+      "enum": [
+        "DRAFT",
+        "PUBLISHED",
+        "SELESAI",
+        "DIBATALKAN"
+      ]
+    },
+    "Organizer": {
+      "type": "object",
+      "properties": {
+        "id_user": {
+          "type": "integer",
+          "example": 1
+        },
+        "nama": {
+          "type": "string",
+          "example": "GigsHub Organizer"
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "properties": {
+        "id_event": {
+          "type": "integer",
+          "example": 1
+        },
+        "id_organizer": {
+          "type": "integer",
+          "example": 1
+        },
+        "judul": {
+          "type": "string",
+          "example": "Bandung Jazz Evening",
+          "maxLength": 150
+        },
+        "deskripsi": {
+          "type": "string",
+          "example": "Malam musik jazz bersama musisi lokal."
+        },
+        "genre": {
+          "type": "string",
+          "example": "Jazz",
+          "maxLength": 50
+        },
+        "nama_venue": {
+          "type": "string",
+          "example": "Sabuga ITB",
+          "maxLength": 150
+        },
+        "kota": {
+          "type": "string",
+          "example": "Bandung",
+          "maxLength": 100
+        },
+        "alamat_venue": {
+          "type": "string",
+          "example": "Jl. Tamansari No. 73, Bandung",
+          "maxLength": 255
+        },
+        "tanggal_mulai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T18:00:00+07:00"
+        },
+        "tanggal_selesai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T23:00:00+07:00"
+        },
+        "poster_url": {
+          "type": "string",
+          "example": "https://example.com/poster.jpg",
+          "format": "uri",
+          "nullable": true,
+          "maxLength": 255
+        },
+        "status": {
+          "$ref": "#/components/schemas/EventStatus"
+        },
+        "is_active": {
+          "type": "boolean",
+          "example": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "EventListItem": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Event"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "organizer": {
+              "$ref": "#/components/schemas/Organizer"
+            }
+          }
+        }
+      ]
+    },
+    "EventDetail": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Event"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "organizer": {
+              "$ref": "#/components/schemas/Organizer"
+            },
+            "lineups": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Lineup"
+              }
+            },
+            "ticket_categories": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TicketCategory"
+              }
+            },
+            "harga_terendah": {
+              "type": "number",
+              "nullable": true,
+              "example": 150000
+            },
+            "rata_rata_rating": {
+              "type": "number",
+              "nullable": true,
+              "example": 4.5
+            },
+            "jumlah_ulasan": {
+              "type": "integer",
+              "example": 12
+            }
+          }
+        }
+      ]
+    },
+    "CreateEventRequest": {
+      "type": "object",
+      "required": [
+        "judul",
+        "deskripsi",
+        "genre",
+        "nama_venue",
+        "kota",
+        "alamat_venue",
+        "tanggal_mulai",
+        "tanggal_selesai"
+      ],
+      "properties": {
+        "judul": {
+          "type": "string",
+          "example": "Bandung Jazz Evening",
+          "maxLength": 150
+        },
+        "deskripsi": {
+          "type": "string",
+          "example": "Malam musik jazz bersama musisi lokal."
+        },
+        "genre": {
+          "type": "string",
+          "example": "Jazz",
+          "maxLength": 50
+        },
+        "nama_venue": {
+          "type": "string",
+          "example": "Sabuga ITB",
+          "maxLength": 150
+        },
+        "kota": {
+          "type": "string",
+          "example": "Bandung",
+          "maxLength": 100
+        },
+        "alamat_venue": {
+          "type": "string",
+          "example": "Jl. Tamansari No. 73, Bandung",
+          "maxLength": 255
+        },
+        "tanggal_mulai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T18:00:00+07:00"
+        },
+        "tanggal_selesai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T23:00:00+07:00"
+        },
+        "poster_url": {
+          "type": "string",
+          "example": "https://example.com/poster.jpg",
+          "format": "uri",
+          "nullable": true,
+          "maxLength": 255
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "DRAFT",
+            "PUBLISHED"
+          ],
+          "default": "DRAFT"
+        }
+      }
+    },
+    "UpdateEventRequest": {
+      "type": "object",
+      "properties": {
+        "judul": {
+          "type": "string",
+          "example": "Bandung Jazz Evening",
+          "maxLength": 150
+        },
+        "deskripsi": {
+          "type": "string",
+          "example": "Malam musik jazz bersama musisi lokal."
+        },
+        "genre": {
+          "type": "string",
+          "example": "Jazz",
+          "maxLength": 50
+        },
+        "nama_venue": {
+          "type": "string",
+          "example": "Sabuga ITB",
+          "maxLength": 150
+        },
+        "kota": {
+          "type": "string",
+          "example": "Bandung",
+          "maxLength": 100
+        },
+        "alamat_venue": {
+          "type": "string",
+          "example": "Jl. Tamansari No. 73, Bandung",
+          "maxLength": 255
+        },
+        "tanggal_mulai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T18:00:00+07:00"
+        },
+        "tanggal_selesai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-03-20T23:00:00+07:00"
+        },
+        "poster_url": {
+          "type": "string",
+          "example": "https://example.com/poster.jpg",
+          "format": "uri",
+          "nullable": true,
+          "maxLength": 255
+        },
+        "status": {
+          "$ref": "#/components/schemas/EventStatus"
+        }
+      },
+      "example": {
+        "judul": "Bandung Jazz Evening 2027",
+        "status": "PUBLISHED"
+      }
+    },
+    "Pagination": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "example": 25
+        },
+        "page": {
+          "type": "integer",
+          "example": 1
+        },
+        "limit": {
+          "type": "integer",
+          "example": 10
+        },
+        "total_pages": {
+          "type": "integer",
+          "example": 3
+        }
+      }
+    },
+    "EventResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/components/schemas/Event"
+        }
+      }
+    },
+    "EventDetailResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/components/schemas/EventDetail"
+        }
+      }
+    },
+    "EventListResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EventListItem"
+          }
+        },
+        "pagination": {
+          "$ref": "#/components/schemas/Pagination"
+        }
+      }
+    }
+  },
+  "paths": {
+    "/events": {
+      "get": {
+        "tags": [
+          "Event"
+        ],
+        "summary": "Katalog dan pencarian event PUBLISHED (User)",
+        "description": "Role: USER.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari judul, venue, kota, atau nama artis",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "description": "Filter genre, contoh: Rock",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kota",
+            "in": "query",
+            "description": "Filter kota, contoh: Jakarta",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Nomor halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Jumlah data per halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Event"
+        ],
+        "summary": "Tambah event (Organizer)",
+        "description": "Role: ORGANIZER. Tanggal memakai ISO 8601; tanpa zona waktu dianggap WIB.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Event dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/events/{id}": {
+      "get": {
+        "tags": [
+          "Event"
+        ],
+        "summary": "Detail event",
+        "description": "Berisi lineup, kategori tiket, harga terendah, dan rata-rata rating. User hanya dapat membuka event PUBLISHED, Organizer hanya event miliknya.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Bukan pemilik event (khusus Organizer)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Event"
+        ],
+        "summary": "Ubah event atau status event (Organizer)",
+        "description": "Role: ORGANIZER pemilik event. Kirim hanya field yang ingin diubah. Alur status: DRAFT → PUBLISHED → SELESAI atau DIBATALKAN. Tanggal memakai ISO 8601; tanpa zona waktu dianggap WIB.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Perpindahan status tidak valid, atau jadwal baru bertentangan dengan lineup/tiket",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Event"
+        ],
+        "summary": "Hapus event (Organizer)",
+        "description": "Role: ORGANIZER pemilik event. Soft-delete; ditolak bila ada pesanan aktif.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Event masih memiliki pesanan aktif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/organizer/events": {
+      "get": {
+        "tags": [
+          "Event"
+        ],
+        "summary": "Daftar dan pencarian event milik Organizer",
+        "description": "Role: ORGANIZER. Menampilkan semua status.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari judul, venue, kota, atau nama artis",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filter status",
+            "schema": {
+              "$ref": "#/components/schemas/EventStatus"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Nomor halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Jumlah data per halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    }
+  }
+}
