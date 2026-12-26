@@ -19,7 +19,9 @@ require.cache[dbPath] = {
 
 const app = require('../index');
 const { modules } = require('../routes/api');
+const db = require('../models');
 const token = require('../utils/token');
+const { parseJakartaDate } = require('../utils/date');
 const authorize = require('../middleware/roleMiddleware');
 
 let server;
@@ -50,7 +52,7 @@ test('Setiap route terdokumentasi di OpenAPI dan sebaliknya', async () => {
   const actual = modules.flatMap(({ prefix, router }) => router.stack
     .filter((layer) => layer.route)
     .flatMap((layer) => Object.keys(layer.route.methods).map((method) => (
-      `${method} ${prefix}${layer.route.path.replace(/:(\w+)/g, '{$1}')}`
+      `${method} ${prefix}${layer.route.path.replace(/:(\w+)/g, '{$1}').replace(/\/$/, '')}`
     ))));
   const documented = Object.entries(spec.paths)
     .flatMap(([path, ops]) => Object.keys(ops).map((method) => `${method} ${path}`));
@@ -136,4 +138,48 @@ test('Middleware role menolak akses lintas peran (403)', () => {
   assert.deepEqual(run('ORGANIZER'), { status: null, passed: true });
   assert.deepEqual(run('USER'), { status: 403, passed: false });
   assert.deepEqual(run(null), { status: 401, passed: false });
+});
+
+test('Endpoint event menerapkan role dan validasi input', async () => {
+  const send = (role, body) => fetch(`${base}/api/events`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token.signAccessToken({ id_user: 1, role })}`
+    },
+    body: JSON.stringify(body)
+  });
+
+  assert.equal((await send('USER', {})).status, 403);
+
+  const invalid = await send('ORGANIZER', { judul: 'Tes', tanggal_mulai: '2027-02-30' });
+  assert.equal(invalid.status, 422);
+  const fields = (await invalid.json()).errors.map((e) => e.field);
+  assert.ok(!fields.includes('judul'));
+  assert.ok(fields.includes('tanggal_mulai'), 'tanggal 30 Februari harus ditolak');
+});
+
+test('Tanggal tanpa zona waktu dianggap WIB', () => {
+  const iso = (text) => parseJakartaDate(text).toISOString();
+  assert.equal(iso('2027-05-01T18:00:00'), '2027-05-01T11:00:00.000Z');
+  assert.equal(iso('2027-05-01 18:00'), '2027-05-01T11:00:00.000Z');
+  assert.equal(iso('2027-05-01'), '2027-04-30T17:00:00.000Z');
+  assert.equal(iso('2027-05-01T18:00:00Z'), '2027-05-01T18:00:00.000Z');
+});
+
+test('Status penjualan tiket mengikuti periode jual dan kuota', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const status = (values) => db.TicketCategory.build({
+    kuota: 10,
+    terjual: 0,
+    mulai_jual: new Date(Date.now() - day),
+    akhir_jual: new Date(Date.now() + day),
+    ...values
+  }).status_penjualan;
+
+  assert.equal(status({}), 'DIJUAL');
+  assert.equal(status({ terjual: 10 }), 'HABIS');
+  assert.equal(status({ mulai_jual: new Date(Date.now() + day / 2) }), 'BELUM_DIJUAL');
+  assert.equal(status({ akhir_jual: new Date(Date.now() - day / 2) }), 'DITUTUP');
+  assert.equal(status({ is_active: false }), 'DITUTUP');
 });
