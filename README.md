@@ -7,7 +7,7 @@ Sequelize, dan PostgreSQL** berdasarkan gambaran kebutuhan pada SRS GigsHub (mat
 | | |
 |---|---|
 | **Nama** | Mayzi Try Hardi Putra |
-| **Repository** | `0254_GigsHub_PWS` |
+| **Repository** | https://github.com/mayzihardiputra/0254_GigsHub_PWS |
 | **Deployment** | _(diisi setelah deploy Vercel)_ |
 | **Swagger UI** | `/api-docs` |
 | **ERD** | _(link Google Docs)_ |
@@ -36,13 +36,13 @@ routes/ ──► middleware/ ──► controller/ ──► models/ (Sequelize
 ```
 ├── config/          # konfigurasi koneksi database (development & production)
 ├── controller/      # logika tiap fitur (request → response)
-├── docs/            # openapi.json + route Swagger UI
+├── docs/            # openapi.json, modules/ (dokumentasi per fitur), route Swagger UI
 ├── middleware/      # autentikasi JWT, RBAC, validasi, rate limit, error handler
 ├── models/          # model Sequelize + relasi antar tabel
 ├── routes/          # definisi endpoint per modul
-├── scripts/         # sinkronisasi tabel & seeder akun demo
+├── scripts/         # sinkronisasi tabel & seeder data demo
 ├── tests/           # smoke test (node:test)
-├── utils/           # AppError & utilitas token
+├── utils/           # AppError, token, tanggal, pencarian, cek kepemilikan event
 ├── validators/      # aturan validasi input per fitur
 ├── index.js         # entry point Express (diekspor untuk Vercel)
 └── vercel.json
@@ -146,7 +146,7 @@ memakai `ON DELETE RESTRICT` agar riwayat transaksi aman; `lineups` dan `reviews
 3. Salin `.env.example` menjadi `.env`, isi `DB_PASS` serta `JWT_ACCESS_SECRET` dan `JWT_REFRESH_SECRET`
    (buat secret acak dengan `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`).
 4. Buat tabel: `npm run db:sync`
-5. Isi akun demo: `npm run db:seed`
+5. Isi data demo (2 akun, 2 event, lineup, dan kategori tiket): `npm run db:seed`
 6. Jalankan server: `npm run dev` (atau `npm start`)
 7. Buka Swagger UI: http://localhost:3000/api-docs
 8. Jalankan test: `npm test`
@@ -180,11 +180,41 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 | POST | `/api/auth/refresh` | Publik (refresh token) | Perbarui token (rotasi) | ✅ |
 | POST | `/api/auth/logout` | Login | Revokasi refresh token | ✅ |
 | GET | `/api/auth/me` | Login | Profil user yang login | ✅ |
-| GET/POST/PUT/DELETE | `/api/events...` | Organizer / User | CRUDS Event | ⏳ Minggu 2 |
-| GET/POST/PUT/DELETE | `/api/.../lineups` | Organizer / User | CRUDS Lineup | ⏳ Minggu 2 |
-| GET/POST/PUT/DELETE | `/api/.../ticket-categories` | Organizer / User | CRUDS Kategori Tiket | ⏳ Minggu 2 |
+| GET | `/api/events?q=&genre=&kota=&page=&limit=` | User | Katalog dan pencarian event PUBLISHED | ✅ |
+| GET | `/api/events/{id}` | User, Organizer pemilik | Detail event, lineup, tiket, harga terendah, rating | ✅ |
+| GET | `/api/organizer/events?q=&status=&page=&limit=` | Organizer | Daftar dan pencarian event miliknya | ✅ |
+| POST | `/api/events` | Organizer | Tambah event | ✅ |
+| PUT | `/api/events/{id}` | Organizer pemilik | Ubah data / status event | ✅ |
+| DELETE | `/api/events/{id}` | Organizer pemilik | Hapus event (soft-delete) | ✅ |
+| GET | `/api/events/{id}/lineups?q=&panggung=` | User, Organizer pemilik | Rundown dan pencarian lineup | ✅ |
+| POST | `/api/events/{id}/lineups` | Organizer pemilik | Tambah lineup | ✅ |
+| PUT / DELETE | `/api/lineups/{id}` | Organizer pemilik | Ubah / hapus lineup | ✅ |
+| GET | `/api/events/{id}/ticket-categories?q=&status=` | User, Organizer pemilik | Daftar dan pencarian kategori tiket | ✅ |
+| POST | `/api/events/{id}/ticket-categories` | Organizer pemilik | Tambah kategori tiket | ✅ |
+| PUT / DELETE | `/api/ticket-categories/{id}` | Organizer pemilik | Ubah / hapus kategori tiket | ✅ |
 | GET/POST/PATCH/DELETE | `/api/orders...` | User / Organizer | CRUDS Pesanan, bayar, batal, check-in | ⏳ Minggu 3 |
 | GET/POST/PUT/DELETE | `/api/.../reviews` | User / Organizer | CRUDS Ulasan | ⏳ Minggu 3 |
+
+### Aturan Bisnis
+
+**Event**
+- Status hanya dapat berpindah `DRAFT → PUBLISHED → SELESAI` atau `PUBLISHED → DIBATALKAN`.
+- Event dengan pesanan `LUNAS` / `MENUNGGU_PEMBAYARAN` tidak dapat dihapus.
+- Jadwal event tidak dapat diubah bila membuat lineup atau periode jual tiket menjadi tidak valid.
+
+**Lineup**
+- Harus berada dalam jadwal event dan tidak bentrok dengan lineup lain pada panggung yang sama.
+- Lineup pada event `SELESAI` tidak dapat dihapus.
+
+**Kategori tiket**
+- Nama unik dalam satu event, dan akhir jual tidak boleh melewati tanggal mulai event.
+- Kuota tidak boleh kurang dari jumlah terjual; harga terkunci setelah ada pesanan.
+- Kategori yang sudah memiliki pesanan tidak dapat dihapus, hanya dinonaktifkan (`is_active = false`).
+- `status_penjualan` dihitung otomatis: `BELUM_DIJUAL`, `DIJUAL`, `HABIS`, atau `DITUTUP`.
+
+**Umum**
+- `PUT` cukup berisi field yang ingin diubah.
+- Tanggal memakai ISO 8601. Tanpa zona waktu dianggap WIB; response selalu dalam UTC (`Z`).
 
 ### Kode Status HTTP
 
@@ -195,19 +225,20 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 | 401 | Token tidak ada, tidak valid, atau kedaluwarsa; login gagal |
 | 403 | Role tidak memiliki akses |
 | 404 | Data / endpoint tidak ditemukan |
-| 409 | Konflik data (email sudah terdaftar, dll.) |
+| 409 | Konflik data (email/nama kategori ganda, perpindahan status tidak valid, masih ada pesanan) |
 | 422 | Validasi input gagal |
 | 429 | Terlalu banyak percobaan login |
 | 500 / 503 | Kesalahan server / database tidak dapat diakses |
 
 ## Deployment (Vercel + Supabase)
 
-1. Buat project di Supabase, salin **connection string pooler (Transaction mode, port 6543)**.
+1. Buat project di Supabase dan **matikan Data API** (backend ini mengakses database langsung,
+   sehingga tabel tidak perlu terbuka lewat API bawaan Supabase). Lalu salin **connection string pooler (Transaction mode, port 6543)**.
 2. Import repository ke Vercel.
 3. Isi Environment Variables di Vercel: `POSTGRES_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`,
    `JWT_ACCESS_EXPIRES=60m`, `JWT_REFRESH_EXPIRES=7d`.
 4. Deploy, lalu buka `https://<domain-vercel>/api-docs`.
-5. Tabel dibuat otomatis pada request pertama. Untuk mengisi akun demo ke Supabase,
+5. Tabel dibuat otomatis pada request pertama. Untuk mengisi data demo ke Supabase,
    jalankan `npm run db:seed` dari lokal dengan `NODE_ENV=production` dan `POSTGRES_URL` Supabase.
 
 ---
@@ -229,12 +260,16 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 - [x] Smoke test (7 test: dokumentasi, routing, validasi, JWT, RBAC)
 - [x] Konfigurasi Vercel
 
-### ⏳ Minggu 2 — CRUDS Event, Lineup, Kategori Tiket
+### ✅ Minggu 2 — CRUDS Event, Lineup, Kategori Tiket
 
-- [ ] CRUDS Event (Organizer) + katalog & pencarian Event (User)
-- [ ] CRUDS Lineup + validasi jadwal bentrok
-- [ ] CRUDS Kategori Tiket + status penjualan
-- [ ] Dokumentasi Swagger fitur minggu 2
+- [x] CRUDS Event (Organizer) + katalog, filter, pencarian, dan paginasi Event (User)
+- [x] CRUDS Lineup + validasi rentang jadwal dan bentrok panggung
+- [x] CRUDS Kategori Tiket + status penjualan otomatis
+- [x] Pemeriksaan kepemilikan event pada setiap operasi Organizer
+- [x] Transaksi dan penguncian baris saat mengubah event, lineup, dan kategori tiket
+- [x] Dokumentasi Swagger fitur minggu 2
+- [x] Seeder contoh event, lineup, dan kategori tiket
+- [x] Smoke test bertambah menjadi 10 test
 - [ ] Deploy awal ke Vercel + Supabase
 
 ### ⏳ Minggu 3 — Pesanan, Ulasan, Finalisasi
