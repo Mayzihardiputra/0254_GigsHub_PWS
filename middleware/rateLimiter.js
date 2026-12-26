@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 
 // Maksimal 5 percobaan login per menit per alamat IP (NFR-16).
 const loginLimiter = rateLimit({
