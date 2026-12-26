@@ -8,8 +8,8 @@ Sequelize, dan PostgreSQL** berdasarkan gambaran kebutuhan pada SRS GigsHub (mat
 |---|---|
 | **Nama** | Mayzi Try Hardi Putra |
 | **Repository** | https://github.com/mayzihardiputra/0254_GigsHub_PWS |
-| **Deployment** | _(diisi setelah deploy Vercel)_ |
-| **Swagger UI** | `/api-docs` |
+| **Deployment** | https://0254-gigs-hub-pws.vercel.app |
+| **Swagger UI** | https://0254-gigs-hub-pws.vercel.app/api-docs |
 | **ERD** | _(link Google Docs)_ |
 | **Use Case Diagram** | _(link Google Docs)_ |
 
@@ -270,7 +270,7 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 - [x] Dokumentasi Swagger fitur minggu 2
 - [x] Seeder contoh event, lineup, dan kategori tiket
 - [x] Smoke test bertambah menjadi 10 test
-- [ ] Deploy awal ke Vercel + Supabase
+- [x] Deploy awal ke Vercel + Supabase (region Singapura)
 
 ### ⏳ Minggu 3 — Pesanan, Ulasan, Finalisasi
 
