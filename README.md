@@ -340,4 +340,4 @@ Pertanyaan ──► rapikan teks ──► perbaiki salah ketik ──► kenal
 - [x] Smoke test bertambah menjadi 18 test
 - [x] ERD dan use case diagram
 - [ ] (Opsional) Upload poster event (Multer + cloud storage)
-- [ ] Finalisasi Swagger, deployment, dan README
+- [x] Finalisasi Swagger, deployment, dan README
