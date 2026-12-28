@@ -10,6 +10,7 @@ Sequelize, dan PostgreSQL** berdasarkan gambaran kebutuhan pada SRS GigsHub (mat
 | **Repository** | https://github.com/mayzihardiputra/0254_GigsHub_PWS |
 | **Deployment** | https://0254-gigs-hub-pws.vercel.app |
 | **Swagger UI** | https://0254-gigs-hub-pws.vercel.app/api-docs |
+| **Chatbot** | https://0254-gigs-hub-pws.vercel.app/chatbot |
 | **ERD** | _(link Google Docs)_ |
 | **Use Case Diagram** | _(link Google Docs)_ |
 
@@ -34,11 +35,13 @@ routes/ ──► middleware/ ──► controller/ ──► models/ (Sequelize
 ```
 
 ```
+├── chatbot/         # aturan chatbot: pemahaman teks, maksud pertanyaan, dan jawaban
 ├── config/          # konfigurasi koneksi database (development & production)
 ├── controller/      # logika tiap fitur (request → response)
 ├── docs/            # openapi.json, modules/ (dokumentasi per fitur), route Swagger UI
 ├── middleware/      # autentikasi JWT, RBAC, validasi, rate limit, error handler
 ├── models/          # model Sequelize + relasi antar tabel
+├── public/          # halaman chatbot (HTML, CSS, JavaScript)
 ├── routes/          # definisi endpoint per modul
 ├── scripts/         # sinkronisasi tabel & seeder data demo
 ├── tests/           # smoke test (node:test)
@@ -208,6 +211,7 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 | GET | `/api/reviews/me?q=&rating=&page=&limit=` | User | Daftar dan pencarian ulasan miliknya | ✅ |
 | PUT / DELETE | `/api/reviews/{id}` | User penulis | Ubah / hapus ulasan | ✅ |
 | GET | `/api/organizer/events/{id}/reviews?q=&rating=&page=&limit=` | Organizer pemilik | Daftar dan pencarian ulasan event miliknya | ✅ |
+| POST | `/api/chatbot` | User | Tanya jawab chatbot (maks. 30 pesan/menit) | ✅ |
 
 ### Aturan Bisnis
 
@@ -245,6 +249,30 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 - `PUT` cukup berisi field yang ingin diubah.
 - Tanggal memakai ISO 8601. Tanpa zona waktu dianggap WIB; response selalu dalam UTC (`Z`).
 
+## Chatbot
+
+Chatbot **berbasis aturan** (tanpa layanan AI) dengan tampilan di `/chatbot`. Login memakai akun User.
+
+```
+Pertanyaan ──► rapikan teks ──► perbaiki salah ketik ──► kenali maksud, event, genre, kota, waktu ──► ambil data ──► jawaban
+```
+
+| Bisa ditanyakan | Contoh |
+|---|---|
+| Cari event | "ada konser rock di Jakarta?", "konser bulan depan" |
+| Detail event | "kapan Jakarta Rock Night?", "siapa yang tampil?", "lokasinya di mana?" |
+| Tiket | "harga tiket Jakarta Rock Night", "sisa kuota VIP" |
+| Ulasan | "ulasan Surabaya Indie Fest" |
+| Pesanan sendiri | "pesanan saya", atau tulis kode pesanan `GH-...` |
+| Panduan | "cara pesan tiket", "cara bayar", "bisa refund?" |
+
+- Jawaban diambil langsung dari database, sehingga harga dan sisa kuota selalu terbaru.
+- Salah ketik satu huruf dan singkatan tetap dikenali, misalnya "hrga" dan "brp".
+- Pertanyaan lanjutan memakai `id_event` dari jawaban sebelumnya.
+- Pesanan dicari berdasarkan `id_user` pada token, sehingga pesanan User lain tidak dapat ditanyakan.
+  Event `DRAFT` dan `DIBATALKAN` tidak pernah ditampilkan.
+- Menambah kemampuan baru cukup dengan menambah aturan di `chatbot/intents.js` dan jawabannya di `chatbot/replies.js`.
+
 ### Kode Status HTTP
 
 | Kode | Arti |
@@ -256,7 +284,7 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 | 404 | Data / endpoint tidak ditemukan |
 | 409 | Konflik data (email/nama kategori ganda, perpindahan status tidak valid, masih ada pesanan, kuota tidak cukup, status pesanan tidak sesuai) |
 | 422 | Validasi input gagal |
-| 429 | Terlalu banyak percobaan login |
+| 429 | Terlalu banyak percobaan login atau pesan chatbot |
 | 500 / 503 | Kesalahan server / database tidak dapat diakses |
 
 ## Deployment (Vercel + Supabase)
@@ -308,7 +336,7 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 - [x] Perbaikan validasi: nilai berupa array ditolak dengan 422
 - [x] CRUDS Ulasan dan ringkasan rating event
 - [x] Seeder event yang sudah berlangsung untuk mencoba ulasan
-- [x] Smoke test bertambah menjadi 15 test
-- [ ] Chatbot dan tampilannya (fitur tambahan)
+- [x] Chatbot berbasis aturan beserta tampilannya di `/chatbot` (fitur tambahan)
+- [x] Smoke test bertambah menjadi 18 test
 - [ ] (Opsional) Upload poster event (Multer + cloud storage)
 - [ ] Finalisasi Swagger, deployment, dan README
