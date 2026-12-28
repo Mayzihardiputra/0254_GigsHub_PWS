@@ -6,7 +6,8 @@ const modules = [
   require('./modules/event.json'),
   require('./modules/lineup.json'),
   require('./modules/ticketCategory.json'),
-  require('./modules/order.json')
+  require('./modules/order.json'),
+  require('./modules/review.json')
 ];
 
 const openapi = {

@@ -1,0 +1,749 @@
+{
+  "tags": [
+    {
+      "name": "Ulasan",
+      "description": "CRUDS ulasan dan rating event oleh User, serta daftar ulasan untuk Organizer"
+    }
+  ],
+  "schemas": {
+    "Review": {
+      "type": "object",
+      "properties": {
+        "id_review": {
+          "type": "integer",
+          "example": 1
+        },
+        "id_user": {
+          "type": "integer",
+          "example": 2
+        },
+        "id_event": {
+          "type": "integer",
+          "example": 1
+        },
+        "rating": {
+          "type": "integer",
+          "example": 5,
+          "minimum": 1,
+          "maximum": 5
+        },
+        "komentar": {
+          "type": "string",
+          "example": "Konsernya seru dan tertata rapi.",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "EventReview": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Review"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "user": {
+              "type": "object",
+              "properties": {
+                "id_user": {
+                  "type": "integer",
+                  "example": 2
+                },
+                "nama": {
+                  "type": "string",
+                  "example": "Budi Santoso"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "MyReview": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Review"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "object",
+              "properties": {
+                "id_event": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "judul": {
+                  "type": "string",
+                  "example": "Surabaya Indie Fest"
+                },
+                "nama_venue": {
+                  "type": "string",
+                  "example": "Jatim Expo"
+                },
+                "kota": {
+                  "type": "string",
+                  "example": "Surabaya"
+                },
+                "tanggal_mulai": {
+                  "type": "string",
+                  "format": "date-time",
+                  "example": "2026-12-18T09:00:00.000Z"
+                },
+                "poster_url": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "$ref": "#/components/schemas/EventStatus"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "RatingSummary": {
+      "type": "object",
+      "properties": {
+        "rata_rata_rating": {
+          "type": "number",
+          "nullable": true,
+          "example": 4.5
+        },
+        "jumlah_ulasan": {
+          "type": "integer",
+          "example": 12
+        },
+        "distribusi_rating": {
+          "type": "object",
+          "description": "Jumlah ulasan per bintang",
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "example": {
+            "1": 0,
+            "2": 0,
+            "3": 1,
+            "4": 4,
+            "5": 7
+          }
+        }
+      },
+      "description": "Dihitung dari seluruh ulasan event, tidak terpengaruh filter"
+    },
+    "CreateReviewRequest": {
+      "type": "object",
+      "required": [
+        "rating",
+        "komentar"
+      ],
+      "properties": {
+        "rating": {
+          "type": "integer",
+          "example": 5,
+          "minimum": 1,
+          "maximum": 5
+        },
+        "komentar": {
+          "type": "string",
+          "example": "Konsernya seru dan tertata rapi.",
+          "minLength": 10,
+          "maxLength": 500
+        }
+      }
+    },
+    "UpdateReviewRequest": {
+      "type": "object",
+      "properties": {
+        "rating": {
+          "type": "integer",
+          "example": 5,
+          "minimum": 1,
+          "maximum": 5
+        },
+        "komentar": {
+          "type": "string",
+          "example": "Konsernya seru dan tertata rapi.",
+          "minLength": 10,
+          "maxLength": 500
+        }
+      },
+      "example": {
+        "rating": 4
+      }
+    },
+    "ReviewResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/components/schemas/Review"
+        }
+      }
+    },
+    "EventReviewListResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EventReview"
+          }
+        },
+        "ringkasan": {
+          "$ref": "#/components/schemas/RatingSummary"
+        },
+        "pagination": {
+          "$ref": "#/components/schemas/Pagination"
+        }
+      }
+    },
+    "MyReviewListResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/MyReview"
+          }
+        },
+        "pagination": {
+          "$ref": "#/components/schemas/Pagination"
+        }
+      }
+    }
+  },
+  "paths": {
+    "/events/{id}/reviews": {
+      "get": {
+        "tags": [
+          "Ulasan"
+        ],
+        "summary": "Daftar dan pencarian ulasan event (User)",
+        "description": "Role: USER. Untuk event PUBLISHED dan SELESAI, disertai ringkasan rating.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari kata pada komentar",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "description": "Filter jumlah bintang",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Nomor halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Jumlah data per halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar ulasan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventReviewListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Ulasan"
+        ],
+        "summary": "Tulis ulasan (User)",
+        "description": "Role: USER pemilik tiket LUNAS. Hanya setelah event dimulai, dan satu ulasan per event. ID event dapat dilihat dari `GET /orders`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ulasan ditambahkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau tidak memiliki tiket LUNAS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Event belum dimulai atau ulasan sudah pernah ditulis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/organizer/events/{id}/reviews": {
+      "get": {
+        "tags": [
+          "Ulasan"
+        ],
+        "summary": "Daftar dan pencarian ulasan event (Organizer)",
+        "description": "Role: ORGANIZER pemilik event.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari kata pada komentar",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "description": "Filter jumlah bintang",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Nomor halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Jumlah data per halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar ulasan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventReviewListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/reviews/me": {
+      "get": {
+        "tags": [
+          "Ulasan"
+        ],
+        "summary": "Daftar dan pencarian ulasan saya (User)",
+        "description": "Role: USER.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari kata pada komentar",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "description": "Filter jumlah bintang",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Nomor halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Jumlah data per halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar ulasan saya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyReviewListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/reviews/{id}": {
+      "put": {
+        "tags": [
+          "Ulasan"
+        ],
+        "summary": "Ubah ulasan (User)",
+        "description": "Role: USER penulis ulasan. Kirim hanya field yang ingin diubah.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID ulasan",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ulasan diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau ulasan milik User lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ulasan tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Ulasan"
+        ],
+        "summary": "Hapus ulasan (User)",
+        "description": "Role: USER penulis ulasan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID ulasan",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau ulasan milik User lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ulasan tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    }
+  }
+}
