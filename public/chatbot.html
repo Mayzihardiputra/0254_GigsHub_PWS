@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asisten GigsHub</title>
+  <style>
+    :root {
+      --ink: #14213d;
+      --muted: #56617a;
+      --page: #dfe5ee;
+      --panel: #e9edf4;
+      --card: #ffffff;
+      --line: #cbd3e0;
+      --ticket: #ffc845;
+      --danger: #a62518;
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+    [hidden] { display: none !important; }
+
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: var(--page);
+      color: var(--ink);
+      font: 16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .55; }
+    :focus-visible { outline: 3px solid #2f6fed; outline-offset: 2px; }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--panel);
+    }
+
+    @media (min-width: 560px) and (min-height: 640px) {
+      .app { height: min(800px, 94dvh); border-radius: 20px; box-shadow: 0 18px 50px rgb(20 33 61 / .22); }
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--ink);
+      color: #fff;
+    }
+
+    h1 { font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; }
+    header p { font-size: .8125rem; color: #c3cce0; }
+
+    .link {
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: inherit;
+      font-size: .875rem;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Login */
+    .login { flex: 1; overflow-y: auto; padding: 32px 24px; display: flex; flex-direction: column; justify-content: center; }
+    .login h2 { font-size: 1.625rem; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+    .login > p { margin: 8px 0 24px; color: var(--muted); }
+    form.auth { display: grid; gap: 16px; }
+    label { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; }
+
+    input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 14px;
+      border: 1px solid #8f9bb3;
+      border-radius: 12px;
+      background: var(--card);
+      font-weight: 400;
+      font-size: 1rem;
+    }
+
+    .primary {
+      min-height: 48px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--ticket);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .primary:not(:disabled):hover { background: #ffbb1c; }
+    .error { color: var(--danger); font-size: .875rem; }
+
+    /* Percakapan */
+    .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .log { flex: 1; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
+
+    .bubble {
+      max-width: 86%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: .9375rem;
+    }
+    .bot { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+    .me { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 4px; }
+    .fail { border-color: var(--danger); color: var(--danger); }
+
+    /* Kartu event berbentuk potongan tiket */
+    .ticket {
+      align-self: flex-start;
+      flex-shrink: 0;
+      width: min(100%, 370px);
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--ticket) 76px, var(--card) 76px);
+      text-align: left;
+      filter: drop-shadow(0 1px 1px rgb(20 33 61 / .28));
+      -webkit-mask: radial-gradient(circle 8px at 76px 0, #0000 97%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle 8px at 76px 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+      mask: radial-gradient(circle 8px at 76px 0, #0000 97%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle 8px at 76px 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+    }
+    .ticket:not(:disabled):hover .name { text-decoration: underline; }
+    .ticket:focus-visible { outline-offset: -4px; }
+    .date { display: grid; place-content: center; text-align: center; line-height: 1.1; border-right: 2px dashed rgb(20 33 61 / .35); }
+    .date b { font-size: 1.625rem; font-variant-numeric: tabular-nums; }
+    .date span { font-size: .8125rem; font-weight: 600; }
+    .detail { display: grid; gap: 2px; padding: 12px 14px; font-size: .8125rem; color: var(--muted); }
+    .detail .name { font-size: .9375rem; font-weight: 700; line-height: 1.3; color: var(--ink); }
+    .detail .price { font-weight: 600; color: var(--ink); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+    .chip {
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid var(--ink);
+      border-radius: 22px;
+      background: transparent;
+      font-size: .875rem;
+      text-align: left;
+    }
+    .chip:not(:disabled):hover { background: var(--card); }
+
+    .typing { display: flex; gap: 5px; padding: 15px 16px; }
+    .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: pulse 1s infinite alternate; }
+    .typing i:nth-child(2) { animation-delay: .2s; }
+    .typing i:nth-child(3) { animation-delay: .4s; }
+    @keyframes pulse { from { opacity: .25; } to { opacity: 1; } }
+
+    form.send { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--card); }
+
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>Asisten GigsHub</h1>
+        <p id="status">Tanya konser, tiket, dan pesanan</p>
+      </div>
+      <button class="link" id="logout" type="button" hidden>Keluar</button>
+    </header>
+
+    <section class="login" id="login" hidden>
+      <h2>Masuk untuk mulai bertanya</h2>
+      <p>Gunakan akun User GigsHub supaya asisten bisa membuka pesanan Anda.</p>
+      <form class="auth" id="loginForm">
+        <label>Email <input id="email" type="email" autocomplete="username" required></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+        <p class="error" id="loginError" role="alert" hidden></p>
+        <button class="primary" id="loginButton" type="submit">Masuk</button>
+        <button class="link" id="demo" type="button">Isi dengan akun demo</button>
+      </form>
+    </section>
+
+    <section class="chat" id="chat" hidden>
+      <div class="log" id="log" role="log" aria-live="polite" aria-label="Percakapan"></div>
+      <form class="send" id="sendForm">
+        <label class="sr" for="message">Tulis pertanyaan</label>
+        <input id="message" maxlength="300" autocomplete="off" placeholder="Contoh: konser rock Jakarta" required>
+        <button class="primary" id="sendButton" type="submit">Kirim</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const SESSION_KEY = 'gigshub-chatbot';
+    const SAPAAN = {
+      balasan: 'Mau nonton konser apa? Tulis pertanyaan Anda, atau pilih salah satu di bawah.',
+      saran: ['Ada konser apa saja?', 'Pesanan saya', 'Cara pesan tiket']
+    };
+
+    let session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    let currentEvent = null; // event yang sedang dibahas, untuk pertanyaan lanjutan
+    let busy = false;
+
+    async function api(path, body, token) {
+      let response;
+      try {
+        response = await fetch(`/api${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+          body: JSON.stringify(body)
+        });
+      } catch {
+        throw new Error('Tidak dapat terhubung ke server. Periksa internet Anda, lalu coba lagi.');
+      }
+      const json = await response.json().catch(() => ({}));
+      if (response.ok) return json.data;
+
+      const detail = json.errors && json.errors[0] && json.errors[0].message;
+      const error = new Error(detail || json.message || 'Terjadi kesalahan pada server. Coba lagi.');
+      error.status = response.status;
+      throw error;
+    }
+
+    // Semua teks dipasang lewat textContent sehingga isi pesan tidak pernah dijalankan sebagai HTML.
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function add(node) {
+      $('log').append(node);
+      $('log').scrollTop = $('log').scrollHeight;
+      return node;
+    }
+
+    function ticket(event) {
+      const date = new Date(event.tanggal_mulai);
+      const format = (options) => date.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', ...options });
+
+      const button = element('button', 'ticket');
+      button.type = 'button';
+      const stub = element('span', 'date');
+      stub.append(element('b', '', format({ day: 'numeric' })), element('span', '', format({ month: 'short', year: 'numeric' })));
+
+      const detail = element('span', 'detail');
+      const harga = event.harga_terendah === null ? 'Tiket belum tersedia'
+        : event.harga_terendah === 0 ? 'Gratis' : `Mulai Rp${event.harga_terendah.toLocaleString('id-ID')}`;
+      detail.append(
+        element('span', 'name', event.judul),
+        element('span', '', `${event.genre}, ${event.nama_venue}, ${event.kota}`),
+        element('span', 'price', harga)
+      );
+
+      button.append(stub, detail);
+      button.addEventListener('click', () => ask(`Info ${event.judul}`));
+      return button;
+    }
+
+    function showAnswer({ balasan, kartu = [], saran = [] }) {
+      const bubble = add(element('div', 'bubble bot', balasan));
+      kartu.forEach((event) => add(ticket(event)));
+
+      const chips = element('div', 'chips');
+      saran.forEach((text) => {
+        const chip = element('button', 'chip', text);
+        chip.type = 'button';
+        chip.addEventListener('click', () => ask(text));
+        chips.append(chip);
+      });
+      if (saran.length > 0) add(chips);
+
+      // Jawaban panjang dibaca dari awal, bukan dari bagian bawahnya.
+      const log = $('log');
+      const top = bubble.offsetTop - log.offsetTop - 60;
+      if (log.scrollTop > top) log.scrollTop = top;
+    }
+
+    function setBusy(value) {
+      busy = value;
+      $('sendButton').disabled = value;
+      document.querySelectorAll('.ticket').forEach((button) => { button.disabled = value; });
+    }
+
+    async function ask(text) {
+      if (busy) return;
+      document.querySelectorAll('.chips').forEach((chips) => chips.remove());
+      add(element('div', 'bubble me', text));
+      setBusy(true);
+
+      const typing = element('div', 'bubble bot typing');
+      typing.append(element('i'), element('i'), element('i'), element('span', 'sr', 'Asisten sedang mengetik'));
+      add(typing);
+
+      try {
+        const data = await api('/chatbot', { pesan: text, ...(currentEvent && { id_event: currentEvent }) }, session.token);
+        typing.remove();
+        if (data.id_event || data.intent === 'cari_event') currentEvent = data.id_event;
+        showAnswer(data);
+      } catch (error) {
+        typing.remove();
+        if (error.status === 401) {
+          signOut('Sesi Anda sudah berakhir. Silakan masuk lagi.');
+        } else {
+          add(element('div', 'bubble bot fail', error.message));
+          if (!$('message').value) $('message').value = text; // pertanyaan bisa langsung dikirim ulang
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function render() {
+      $('login').hidden = Boolean(session);
+      $('chat').hidden = !session;
+      $('logout').hidden = !session;
+      $('status').textContent = session ? `Masuk sebagai ${session.nama}` : 'Tanya konser, tiket, dan pesanan';
+      if (session) {
+        $('log').replaceChildren();
+        currentEvent = null;
+        showAnswer(SAPAAN);
+        $('message').focus();
+      }
+    }
+
+    function showLoginError(text) {
+      $('loginError').textContent = text || '';
+      $('loginError').hidden = !text;
+    }
+
+    function signOut(reason) {
+      sessionStorage.removeItem(SESSION_KEY);
+      session = null;
+      $('message').value = '';
+      render();
+      showLoginError(reason);
+    }
+
+    $('loginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showLoginError();
+      $('loginButton').disabled = true;
+      try {
+        const data = await api('/auth/login', { email: $('email').value, password: $('password').value });
+        if (data.user.role !== 'USER') throw new Error('Chatbot ini khusus akun User. Akun Anda terdaftar sebagai Organizer.');
+        session = { token: data.access_token, nama: data.user.nama };
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        $('password').value = '';
+        render();
+      } catch (error) {
+        showLoginError(error.message);
+      } finally {
+        $('loginButton').disabled = false;
+      }
+    });
+
+    $('demo').addEventListener('click', () => {
+      $('email').value = 'user@gigshub.id';
+      $('password').value = 'Password123';
+      $('loginButton').focus();
+    });
+
+    $('sendForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const text = $('message').value.trim();
+      if (!text || busy) return;
+      $('message').value = '';
+      ask(text);
+    });
+
+    $('logout').addEventListener('click', () => {
+      api('/auth/logout', {}, session.token).catch(() => {}); // sesi lokal tetap dihapus
+      signOut();
+    });
+
+    render();
+  </script>
+</body>
+</html>

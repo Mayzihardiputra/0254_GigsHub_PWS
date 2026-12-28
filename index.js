@@ -3,6 +3,7 @@ require('dotenv').config({ quiet: true });
 const express = require('express');
 const cors = require('cors');
 const connectDatabase = require('./config/db');
+const chatbotPage = require('./routes/chatbotPage');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -20,12 +21,14 @@ app.get('/', (req, res) => {
     name: 'GigsHub API',
     version: '1.0.0',
     docs: '/api-docs',
-    openapi: '/openapi.json'
+    openapi: '/openapi.json',
+    chatbot: '/chatbot'
   });
 });
 
-// Dokumentasi dapat diakses tanpa login dan tanpa koneksi database.
+// Dokumentasi dan halaman chatbot dapat dibuka tanpa koneksi database.
 app.use(require('./docs/swagger'));
+app.use(chatbotPage);
 
 // Koneksi database dibuat sekali saat request pertama (cocok untuk serverless Vercel).
 let databasePromise = null;
