@@ -1,0 +1,1006 @@
+{
+  "tags": [
+    {
+      "name": "Pesanan",
+      "description": "CRUDS pesanan tiket oleh User, serta daftar pesanan dan check-in oleh Organizer"
+    }
+  ],
+  "schemas": {
+    "StatusOrder": {
+      "type": "string",
+      "enum": [
+        "MENUNGGU_PEMBAYARAN",
+        "LUNAS",
+        "DIBATALKAN",
+        "KEDALUWARSA"
+      ]
+    },
+    "StatusCheckin": {
+      "type": "string",
+      "enum": [
+        "BELUM",
+        "SUDAH"
+      ]
+    },
+    "Order": {
+      "type": "object",
+      "properties": {
+        "id_order": {
+          "type": "integer",
+          "example": 15
+        },
+        "kode_order": {
+          "type": "string",
+          "example": "GH-20270110-0015"
+        },
+        "id_user": {
+          "type": "integer",
+          "example": 2
+        },
+        "id_kategori_tiket": {
+          "type": "integer",
+          "example": 2
+        },
+        "jumlah_tiket": {
+          "type": "integer",
+          "example": 2
+        },
+        "harga_satuan": {
+          "type": "number",
+          "example": 750000
+        },
+        "total_harga": {
+          "type": "number",
+          "example": 1500000
+        },
+        "status_order": {
+          "$ref": "#/components/schemas/StatusOrder"
+        },
+        "batas_pembayaran": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pesan + 30 menit"
+        },
+        "tanggal_bayar": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+        },
+        "kode_eticket": {
+          "type": "string",
+          "example": "ETK-7F3A9C21B04D",
+          "nullable": true,
+          "description": "Terisi setelah LUNAS"
+        },
+        "status_checkin": {
+          "$ref": "#/components/schemas/StatusCheckin"
+        },
+        "waktu_checkin": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "OrderDetail": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Order"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ticket_category": {
+              "type": "object",
+              "properties": {
+                "id_kategori_tiket": {
+                  "type": "integer",
+                  "example": 2
+                },
+                "nama_kategori": {
+                  "type": "string",
+                  "example": "VIP"
+                },
+                "event": {
+                  "type": "object",
+                  "properties": {
+                    "id_event": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "judul": {
+                      "type": "string",
+                      "example": "Jakarta Rock Night"
+                    },
+                    "nama_venue": {
+                      "type": "string",
+                      "example": "Istora Senayan"
+                    },
+                    "kota": {
+                      "type": "string",
+                      "example": "Jakarta"
+                    },
+                    "alamat_venue": {
+                      "type": "string",
+                      "example": "Jl. Pintu Satu Senayan, Jakarta Pusat"
+                    },
+                    "tanggal_mulai": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2027-03-20T11:00:00.000Z"
+                    },
+                    "tanggal_selesai": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2027-03-20T16:00:00.000Z"
+                    },
+                    "poster_url": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "$ref": "#/components/schemas/EventStatus"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "EventOrder": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Order"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "user": {
+              "type": "object",
+              "properties": {
+                "id_user": {
+                  "type": "integer",
+                  "example": 2
+                },
+                "nama": {
+                  "type": "string",
+                  "example": "Budi Santoso"
+                },
+                "email": {
+                  "type": "string",
+                  "example": "user@gigshub.id"
+                },
+                "no_telepon": {
+                  "type": "string",
+                  "example": "081234567890"
+                }
+              }
+            },
+            "ticket_category": {
+              "type": "object",
+              "properties": {
+                "id_kategori_tiket": {
+                  "type": "integer",
+                  "example": 2
+                },
+                "nama_kategori": {
+                  "type": "string",
+                  "example": "VIP"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "CheckInResult": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Order"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "user": {
+              "type": "object",
+              "properties": {
+                "id_user": {
+                  "type": "integer",
+                  "example": 2
+                },
+                "nama": {
+                  "type": "string",
+                  "example": "Budi Santoso"
+                }
+              }
+            },
+            "ticket_category": {
+              "type": "object",
+              "properties": {
+                "id_kategori_tiket": {
+                  "type": "integer",
+                  "example": 2
+                },
+                "nama_kategori": {
+                  "type": "string",
+                  "example": "VIP"
+                },
+                "event": {
+                  "type": "object",
+                  "properties": {
+                    "id_event": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "id_organizer": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "judul": {
+                      "type": "string",
+                      "example": "Jakarta Rock Night"
+                    },
+                    "status": {
+                      "$ref": "#/components/schemas/EventStatus"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "OrderSummary": {
+      "type": "object",
+      "properties": {
+        "pesanan_lunas": {
+          "type": "integer",
+          "example": 20
+        },
+        "tiket_terjual": {
+          "type": "integer",
+          "example": 45
+        },
+        "pendapatan": {
+          "type": "number",
+          "example": 22500000
+        },
+        "pesanan_checkin": {
+          "type": "integer",
+          "example": 12
+        },
+        "tiket_checkin": {
+          "type": "integer",
+          "example": 30
+        }
+      },
+      "description": "Dihitung dari seluruh pesanan LUNAS pada event, tidak terpengaruh filter"
+    },
+    "CreateOrderRequest": {
+      "type": "object",
+      "required": [
+        "id_kategori_tiket",
+        "jumlah_tiket"
+      ],
+      "properties": {
+        "id_kategori_tiket": {
+          "type": "integer",
+          "example": 1,
+          "minimum": 1
+        },
+        "jumlah_tiket": {
+          "type": "integer",
+          "example": 2,
+          "minimum": 1,
+          "maximum": 10
+        }
+      }
+    },
+    "CheckInRequest": {
+      "type": "object",
+      "required": [
+        "kode_eticket"
+      ],
+      "properties": {
+        "kode_eticket": {
+          "type": "string",
+          "example": "ETK-7F3A9C21B04D",
+          "maxLength": 40
+        }
+      }
+    },
+    "OrderResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/components/schemas/OrderDetail"
+        }
+      }
+    },
+    "OrderListResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/OrderDetail"
+          }
+        },
+        "pagination": {
+          "$ref": "#/components/schemas/Pagination"
+        }
+      }
+    },
+    "EventOrderListResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EventOrder"
+          }
+        },
+        "ringkasan": {
+          "$ref": "#/components/schemas/OrderSummary"
+        },
+        "pagination": {
+          "$ref": "#/components/schemas/Pagination"
+        }
+      }
+    },
+    "CheckInResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/components/schemas/CheckInResult"
+        }
+      }
+    }
+  },
+  "paths": {
+    "/orders": {
+      "get": {
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Riwayat dan pencarian pesanan (User)",
+        "description": "Role: USER. Hanya pesanan miliknya yang belum dihapus dari riwayat.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari kode order atau judul event",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filter status pesanan",
+            "schema": {
+              "$ref": "#/components/schemas/StatusOrder"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Nomor halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Jumlah data per halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Riwayat pesanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Buat pesanan (User)",
+        "description": "Role: USER. Satu pesanan untuk satu kategori tiket. Kuota langsung dipesan dan pembayaran harus selesai dalam 30 menit. ID kategori tiket dapat dilihat dari `GET /events/{id}`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pesanan dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kategori tiket tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Di luar periode jual, tiket habis, atau sisa kuota tidak mencukupi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Detail pesanan (User)",
+        "description": "Role: USER pemilik pesanan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pesanan",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail pesanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ditemukan atau milik User lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Hapus pesanan dari riwayat (User)",
+        "description": "Role: USER pemilik pesanan. Hanya pesanan DIBATALKAN atau KEDALUWARSA (soft-delete).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pesanan",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ditemukan atau milik User lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Pesanan masih aktif atau sudah LUNAS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/orders/{id}/pay": {
+      "patch": {
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Bayar pesanan - simulasi (User)",
+        "description": "Role: USER pemilik pesanan. Tidak ada transaksi keuangan sungguhan. Status menjadi LUNAS dan `kode_eticket` diterbitkan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pesanan",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pembayaran berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ditemukan atau milik User lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Batas pembayaran lewat, status tidak sesuai, atau event tidak aktif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/orders/{id}/cancel": {
+      "patch": {
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Batalkan pesanan (User)",
+        "description": "Role: USER pemilik pesanan. Hanya pesanan MENUNGGU_PEMBAYARAN; kuota dikembalikan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pesanan",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pesanan dibatalkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ditemukan atau milik User lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status pesanan tidak dapat dibatalkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/organizer/events/{id}/orders": {
+      "get": {
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Daftar dan pencarian pesanan event (Organizer)",
+        "description": "Role: ORGANIZER pemilik event. Disertai ringkasan tiket terjual, pendapatan, dan check-in.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID event",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari kode order atau nama pemesan",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filter status pesanan",
+            "schema": {
+              "$ref": "#/components/schemas/StatusOrder"
+            }
+          },
+          {
+            "name": "checkin",
+            "in": "query",
+            "description": "Filter status check-in",
+            "schema": {
+              "$ref": "#/components/schemas/StatusCheckin"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Nomor halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Jumlah data per halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar pesanan event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOrderListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/organizer/orders/check-in": {
+      "patch": {
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Check-in E-Ticket (Organizer)",
+        "description": "Role: ORGANIZER pemilik event. Satu E-Ticket hanya dapat dipakai satu kali.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Check-in berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai atau event milik Organizer lain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kode E-Ticket tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-Ticket sudah digunakan atau event dibatalkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    }
+  }
+}
