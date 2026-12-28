@@ -23,6 +23,9 @@ const db = require('../models');
 const token = require('../utils/token');
 const { parseJakartaDate } = require('../utils/date');
 const { buildOrderCode, generateTicketCode } = require('../utils/orderCode');
+const { understand } = require('../chatbot');
+const { normalize } = require('../chatbot/text');
+const { detectPeriod } = require('../chatbot/period');
 const authorize = require('../middleware/roleMiddleware');
 
 let server;
@@ -252,4 +255,80 @@ test('Endpoint ulasan menerapkan role dan validasi input', async () => {
   assert.equal(invalid.status, 422);
   const fields = (await invalid.json()).errors.map((e) => e.field);
   assert.deepEqual(fields.sort(), ['komentar', 'rating']);
+});
+
+test('Halaman chatbot dapat dibuka dan endpoint-nya khusus User', async () => {
+  const page = await fetch(`${base}/chatbot`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /html/);
+
+  const send = (role, body) => fetch(`${base}/api/chatbot`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(role && { Authorization: `Bearer ${token.signAccessToken({ id_user: 1, role })}` })
+    },
+    body: JSON.stringify(body)
+  });
+  assert.equal((await send(null, { pesan: 'halo' })).status, 401);
+  assert.equal((await send('ORGANIZER', { pesan: 'halo' })).status, 403);
+  assert.equal((await send('USER', { pesan: '   ' })).status, 422);
+  assert.equal((await send('USER', { pesan: 'a'.repeat(301) })).status, 422);
+});
+
+test('Chatbot memahami maksud, event, filter, dan salah ketik', () => {
+  const event = (judul, genre, kota, artis = []) => ({
+    judul,
+    genre,
+    kota,
+    status: 'PUBLISHED',
+    tanggal_selesai: new Date(Date.now() + 1000 * 60 * 60),
+    lineups: artis.map((nama) => ({ nama_artis: nama }))
+  });
+  const events = [
+    event('Jakarta Rock Night', 'Rock', 'Jakarta', ['Batu Karang']),
+    event('Bandung Jazz Evening', 'Jazz', 'Bandung')
+  ];
+  const ask = (text) => understand(text, events);
+
+  assert.equal(normalize('Brp harga E-Ticketnya??'), 'berapa harga eticket');
+
+  const intents = {
+    'Halo': 'sapaan',
+    'siapa kamu?': 'sapaan',
+    'apakah pesanan saya bisa dibatalkan?': 'batal',
+    'halo, ada konser apa saja?': 'cari_event',
+    'Bagaimana cara membatalkan pesanan saya?': 'batal',
+    'cara bayar pesanan saya': 'cara_bayar',
+    'saya mau beli tiket': 'cara_pesan',
+    'tiketku sudah dibayar belum?': 'pesanan_saya',
+    'jam berapa mulainya?': 'jadwal',
+    'berapa harga tiketnya?': 'harga',
+    'lokasinya di mana?': 'lokasi',
+    'siapa bintang tamunya?': 'lineup',
+    'gimana cara nulis ulasan': 'cara_ulasan',
+    'asdf qwer': null
+  };
+  Object.entries(intents).forEach(([text, intent]) => assert.equal(ask(text).intent, intent, text));
+
+  assert.equal(ask('harga tiket Jakarta Rock Night').event.judul, 'Jakarta Rock Night');
+  assert.equal(ask('kapan rock night?').event.judul, 'Jakarta Rock Night');
+  assert.equal(ask('kapan Batu Karang tampil?').artist.lineup.nama_artis, 'Batu Karang');
+
+  const typo = ask('ada konsr jaz di bandug?');
+  assert.deepEqual([typo.intent, typo.kota], ['cari_event', 'Bandung']);
+  assert.deepEqual(ask('ada konser di Medan?').unknown, ['medan']);
+});
+
+test('Keterangan waktu chatbot dihitung dalam WIB', () => {
+  // 31 Desember 18.00 UTC sudah 1 Januari 01.00 WIB (Jumat).
+  const now = new Date('2026-12-31T18:00:00Z');
+  const range = (text) => {
+    const { start, end } = detectPeriod(text, now);
+    return [start.toISOString(), end.toISOString()];
+  };
+  assert.deepEqual(range('hari ini'), ['2026-12-31T17:00:00.000Z', '2027-01-01T17:00:00.000Z']);
+  assert.deepEqual(range('akhir pekan'), ['2027-01-01T17:00:00.000Z', '2027-01-03T17:00:00.000Z']);
+  assert.deepEqual(range('bulan depan'), ['2027-01-31T17:00:00.000Z', '2027-02-28T17:00:00.000Z']);
+  assert.equal(detectPeriod('konser rock', now), null);
 });
