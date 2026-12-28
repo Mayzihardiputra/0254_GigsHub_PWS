@@ -3,6 +3,7 @@ const { matchedData } = require('express-validator');
 const db = require('../models');
 const AppError = require('../utils/AppError');
 const { findOwnedEvent, findReadableEvent } = require('../utils/eventAccess');
+const { expireOverdue } = require('../utils/orderExpiry');
 const { contains, equalsIgnoreCase, buildPagination } = require('../utils/query');
 
 const {
@@ -116,6 +117,7 @@ async function getMine(req, res) {
 async function getDetail(req, res) {
   const { id } = matchedData(req, { locations: ['params'] });
   const event = await findReadableEvent(id, req.user);
+  await expireOverdue({ category: { id_event: id } }); // agar sisa_kuota akurat
 
   // User hanya melihat kategori tiket yang aktif (FR-27).
   const categoryWhere = { id_event: id };
@@ -197,6 +199,8 @@ async function update(req, res) {
  */
 async function remove(req, res) {
   const { id } = matchedData(req, { locations: ['params'] });
+  await findOwnedEvent(id, req.user);
+  await expireOverdue({ category: { id_event: id } }); // pesanan kedaluwarsa bukan pesanan aktif
 
   await db.sequelize.transaction(async (transaction) => {
     const event = await findOwnedEvent(id, req.user, { transaction, lock: transaction.LOCK.UPDATE });

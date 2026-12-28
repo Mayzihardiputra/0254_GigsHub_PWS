@@ -3,6 +3,7 @@ const { matchedData } = require('express-validator');
 const db = require('../models');
 const AppError = require('../utils/AppError');
 const { findOwnedEvent, findReadableEvent } = require('../utils/eventAccess');
+const { expireInCategory, expireOverdue } = require('../utils/orderExpiry');
 const { contains, equalsIgnoreCase } = require('../utils/query');
 
 const { TicketCategory, Order } = db;
@@ -42,6 +43,7 @@ async function getByEvent(req, res) {
   const { id } = matchedData(req, { locations: ['params'] });
   const { q, status } = matchedData(req, { locations: ['query'] });
   await findReadableEvent(id, req.user);
+  await expireOverdue({ category: { id_event: id } }); // agar sisa_kuota akurat
 
   const where = { id_event: id };
   if (req.user.role === 'USER') where.is_active = true;
@@ -93,6 +95,8 @@ async function update(req, res) {
 
     // Baris kategori dikunci agar nilai terjual tidak berubah selama pemeriksaan.
     const current = await findCategory(id, { transaction, lock: transaction.LOCK.UPDATE });
+
+    await expireInCategory(current, transaction);
 
     if (data.kuota !== undefined && data.kuota < current.terjual) {
       throw new AppError(409, `Kuota tidak boleh kurang dari jumlah tiket terjual (${current.terjual}).`);
