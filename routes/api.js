@@ -10,7 +10,8 @@ const modules = [
   { prefix: '/organizer', router: require('./organizerRoutes') },
   { prefix: '/lineups', router: require('./lineupRoutes') },
   { prefix: '/ticket-categories', router: require('./ticketCategoryRoutes') },
-  { prefix: '/orders', router: require('./orderRoutes') }
+  { prefix: '/orders', router: require('./orderRoutes') },
+  { prefix: '/reviews', router: require('./reviewRoutes') }
 ];
 
 modules.forEach(({ prefix, router: moduleRouter }) => router.use(prefix, moduleRouter));

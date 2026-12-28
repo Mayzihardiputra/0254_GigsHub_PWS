@@ -59,6 +59,10 @@ const queryText = (name) => query(name)
 const queryEnum = (name, values) => single(query(name).optional({ values: 'falsy' }))
   .isIn(values).withMessage(`Parameter ${name} harus salah satu dari: ${values.join(', ')}.`);
 
+const queryInt = (name, { min, max }) => single(query(name).optional({ values: 'falsy' }))
+  .isInt({ min, max }).withMessage(`Parameter ${name} harus berupa bilangan bulat ${min}-${max}.`)
+  .toInt();
+
 // Paginasi default 10 item per halaman (NFR-05).
 const paginationRules = [
   single(query('page').default(1)).isInt({ min: 1, max: 100000 }).withMessage('page harus bilangan bulat minimal 1.').toInt(),
@@ -75,5 +79,6 @@ module.exports = {
   intField,
   queryText,
   queryEnum,
+  queryInt,
   paginationRules
 };

@@ -2,6 +2,7 @@ const express = require('express');
 const eventController = require('../controller/eventController');
 const lineupController = require('../controller/lineupController');
 const ticketCategoryController = require('../controller/ticketCategoryController');
+const reviewController = require('../controller/reviewController');
 const authenticate = require('../middleware/authMiddleware');
 const authorize = require('../middleware/roleMiddleware');
 const validate = require('../middleware/validate');
@@ -11,6 +12,7 @@ const { createLineupRules, searchLineupRules } = require('../validators/lineupVa
 const {
   createTicketCategoryRules, searchTicketCategoryRules
 } = require('../validators/ticketCategoryValidator');
+const { createReviewRules, searchReviewRules } = require('../validators/reviewValidator');
 
 const router = express.Router();
 
@@ -31,5 +33,9 @@ router.post('/:id/lineups', authorize('ORGANIZER'), idParam, createLineupRules, 
 // Kategori tiket pada sebuah event
 router.get('/:id/ticket-categories', idParam, searchTicketCategoryRules, validate, ticketCategoryController.getByEvent);
 router.post('/:id/ticket-categories', authorize('ORGANIZER'), idParam, createTicketCategoryRules, validate, ticketCategoryController.create);
+
+// Ulasan pada satu event
+router.get('/:id/reviews', authorize('USER'), idParam, searchReviewRules, validate, reviewController.getByEvent);
+router.post('/:id/reviews', authorize('USER'), idParam, createReviewRules, validate, reviewController.create);
 
 module.exports = router;
