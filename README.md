@@ -11,8 +11,8 @@ Sequelize, dan PostgreSQL** berdasarkan gambaran kebutuhan pada SRS GigsHub (mat
 | **Deployment** | https://0254-gigs-hub-pws.vercel.app |
 | **Swagger UI** | https://0254-gigs-hub-pws.vercel.app/api-docs |
 | **Chatbot** | https://0254-gigs-hub-pws.vercel.app/chatbot |
-| **ERD** | _(link Google Docs)_ |
-| **Use Case Diagram** | _(link Google Docs)_ |
+| **ERD** | [Google Docs](https://docs.google.com/document/d/1efmS6y5IUp0NK4qLmcHt06TO16PNB9e75VB6nbcc2HM/edit?usp=sharing) |
+| **Use Case Diagram** | [Google Docs](https://docs.google.com/document/d/1efmS6y5IUp0NK4qLmcHt06TO16PNB9e75VB6nbcc2HM/edit?usp=sharing) |
 
 ## Teknologi
 
@@ -338,5 +338,6 @@ Pertanyaan ──► rapikan teks ──► perbaiki salah ketik ──► kenal
 - [x] Seeder event yang sudah berlangsung untuk mencoba ulasan
 - [x] Chatbot berbasis aturan beserta tampilannya di `/chatbot` (fitur tambahan)
 - [x] Smoke test bertambah menjadi 18 test
+- [x] ERD dan use case diagram
 - [ ] (Opsional) Upload poster event (Multer + cloud storage)
 - [ ] Finalisasi Swagger, deployment, dan README
