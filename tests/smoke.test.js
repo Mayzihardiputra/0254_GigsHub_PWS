@@ -22,6 +22,7 @@ const { modules } = require('../routes/api');
 const db = require('../models');
 const token = require('../utils/token');
 const { parseJakartaDate } = require('../utils/date');
+const { buildOrderCode, generateTicketCode } = require('../utils/orderCode');
 const authorize = require('../middleware/roleMiddleware');
 
 let server;
@@ -182,4 +183,53 @@ test('Status penjualan tiket mengikuti periode jual dan kuota', () => {
   assert.equal(status({ mulai_jual: new Date(Date.now() + day / 2) }), 'BELUM_DIJUAL');
   assert.equal(status({ akhir_jual: new Date(Date.now() - day / 2) }), 'DITUTUP');
   assert.equal(status({ is_active: false }), 'DITUTUP');
+});
+
+test('Endpoint pesanan menerapkan role dan validasi input', async () => {
+  const send = (method, path, role, body) => fetch(`${base}/api${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token.signAccessToken({ id_user: 1, role })}`
+    },
+    body: JSON.stringify(body)
+  });
+
+  assert.equal((await send('POST', '/orders', 'ORGANIZER', {})).status, 403);
+  assert.equal((await send('PATCH', '/organizer/orders/check-in', 'USER', {})).status, 403);
+  assert.equal((await send('PATCH', '/organizer/orders/check-in', 'ORGANIZER', {})).status, 422);
+
+  const invalid = await send('POST', '/orders', 'USER', { jumlah_tiket: 0 });
+  assert.equal(invalid.status, 422);
+  const fields = (await invalid.json()).errors.map((e) => e.field);
+  assert.deepEqual(fields.sort(), ['id_kategori_tiket', 'jumlah_tiket']);
+});
+
+test('Kode pesanan memakai tanggal WIB dan kode E-Ticket acak', () => {
+  // 31 Desember 17.30 UTC sudah 1 Januari 00.30 WIB.
+  assert.equal(buildOrderCode(15, new Date('2026-12-31T17:30:00Z')), 'GH-20270101-0015');
+  assert.equal(buildOrderCode(12345, new Date('2027-01-01T00:00:00Z')), 'GH-20270101-12345');
+  assert.match(generateTicketCode(), /^ETK-[0-9A-F]{12}$/);
+  assert.notEqual(generateTicketCode(), generateTicketCode());
+});
+
+test('Harga pesanan dibaca sebagai angka, bukan teks', () => {
+  const order = db.Order.build({ harga_satuan: '750000.00', total_harga: '1500000.50' });
+  assert.equal(order.toJSON().harga_satuan, 750000);
+  assert.equal(order.toJSON().total_harga, 1500000.5);
+});
+
+test('Nilai berupa array ditolak dengan 422, bukan error 500', async () => {
+  const send = async (method, path, body) => (await fetch(`${base}/api${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token.signAccessToken({ id_user: 1, role: 'USER' })}`
+    },
+    body: body && JSON.stringify(body)
+  })).status;
+
+  assert.equal(await send('POST', '/orders', { id_kategori_tiket: [1], jumlah_tiket: 1 }), 422);
+  assert.equal(await send('GET', '/orders?page=1&page=2'), 422);
+  assert.equal(await send('POST', '/auth/login', { email: 'user@gigshub.id', password: ['Password123'] }), 422);
 });
