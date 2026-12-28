@@ -1,13 +1,14 @@
-const { Op, fn, col } = require('sequelize');
+const { Op } = require('sequelize');
 const { matchedData } = require('express-validator');
 const db = require('../models');
 const AppError = require('../utils/AppError');
 const { findOwnedEvent, findReadableEvent } = require('../utils/eventAccess');
 const { expireOverdue } = require('../utils/orderExpiry');
+const { getRatingSummary } = require('../utils/rating');
 const { contains, equalsIgnoreCase, buildPagination } = require('../utils/query');
 
 const {
-  Event, Lineup, TicketCategory, Order, Review, User
+  Event, Lineup, TicketCategory, Order, User
 } = db;
 
 // Perpindahan status yang diizinkan (FR-15).
@@ -127,11 +128,7 @@ async function getDetail(req, res) {
     User.findByPk(event.id_organizer, { attributes: ['id_user', 'nama'] }),
     Lineup.findAll({ where: { id_event: id }, order: [['waktu_mulai', 'ASC'], ['urutan_tampil', 'ASC']] }),
     TicketCategory.findAll({ where: categoryWhere, order: [['harga', 'ASC'], ['id_kategori_tiket', 'ASC']] }),
-    Review.findOne({
-      attributes: [[fn('AVG', col('rating')), 'rata_rata'], [fn('COUNT', col('id_review')), 'jumlah']],
-      where: { id_event: id },
-      raw: true
-    })
+    getRatingSummary(id)
   ]);
 
   const hargaAktif = categories.filter((item) => item.is_active).map((item) => item.harga);
@@ -144,8 +141,8 @@ async function getDetail(req, res) {
       lineups,
       ticket_categories: categories,
       harga_terendah: hargaAktif.length ? Math.min(...hargaAktif) : null,
-      rata_rata_rating: rating.rata_rata === null ? null : Number(Number(rating.rata_rata).toFixed(1)),
-      jumlah_ulasan: Number(rating.jumlah)
+      rata_rata_rating: rating.rata_rata_rating,
+      jumlah_ulasan: rating.jumlah_ulasan
     }
   });
 }
