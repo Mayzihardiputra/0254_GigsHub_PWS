@@ -192,7 +192,13 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 | GET | `/api/events/{id}/ticket-categories?q=&status=` | User, Organizer pemilik | Daftar dan pencarian kategori tiket | ✅ |
 | POST | `/api/events/{id}/ticket-categories` | Organizer pemilik | Tambah kategori tiket | ✅ |
 | PUT / DELETE | `/api/ticket-categories/{id}` | Organizer pemilik | Ubah / hapus kategori tiket | ✅ |
-| GET/POST/PATCH/DELETE | `/api/orders...` | User / Organizer | CRUDS Pesanan, bayar, batal, check-in | ⏳ Minggu 3 |
+| GET | `/api/orders?q=&status=&page=&limit=` | User | Riwayat dan pencarian pesanan miliknya | ✅ |
+| POST | `/api/orders` | User | Buat pesanan (kuota langsung dipesan) | ✅ |
+| GET / DELETE | `/api/orders/{id}` | User pemilik | Detail / hapus pesanan dari riwayat | ✅ |
+| PATCH | `/api/orders/{id}/pay` | User pemilik | Bayar (simulasi), terbit kode E-Ticket | ✅ |
+| PATCH | `/api/orders/{id}/cancel` | User pemilik | Batalkan pesanan, kuota kembali | ✅ |
+| GET | `/api/organizer/events/{id}/orders?q=&status=&checkin=&page=&limit=` | Organizer pemilik | Daftar pesanan event dan ringkasan penjualan | ✅ |
+| PATCH | `/api/organizer/orders/check-in` | Organizer pemilik | Check-in dengan kode E-Ticket | ✅ |
 | GET/POST/PUT/DELETE | `/api/.../reviews` | User / Organizer | CRUDS Ulasan | ⏳ Minggu 3 |
 
 ### Aturan Bisnis
@@ -212,6 +218,16 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 - Kategori yang sudah memiliki pesanan tidak dapat dihapus, hanya dinonaktifkan (`is_active = false`).
 - `status_penjualan` dihitung otomatis: `BELUM_DIJUAL`, `DIJUAL`, `HABIS`, atau `DITUTUP`.
 
+**Pesanan**
+- Alur status: `MENUNGGU_PEMBAYARAN → LUNAS`, `DIBATALKAN`, atau `KEDALUWARSA`.
+- Pesanan dibuat dalam transaksi dengan penguncian baris (`SELECT ... FOR UPDATE`), sehingga kuota tidak
+  terlampaui walaupun banyak User memesan bersamaan.
+- Batas pembayaran 30 menit. Pesanan yang lewat batas menjadi `KEDALUWARSA` dan kuotanya dikembalikan
+  saat data diakses, karena Vercel tidak menjalankan penjadwal terus-menerus.
+- Hanya pesanan `MENUNGGU_PEMBAYARAN` yang dapat dibayar atau dibatalkan, dan hanya `DIBATALKAN` /
+  `KEDALUWARSA` yang dapat dihapus dari riwayat (soft-delete).
+- Pembayaran hanya simulasi. Kode E-Ticket terbit setelah `LUNAS` dan hanya dapat dipakai check-in satu kali.
+
 **Umum**
 - `PUT` cukup berisi field yang ingin diubah.
 - Tanggal memakai ISO 8601. Tanpa zona waktu dianggap WIB; response selalu dalam UTC (`Z`).
@@ -225,7 +241,7 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 | 401 | Token tidak ada, tidak valid, atau kedaluwarsa; login gagal |
 | 403 | Role tidak memiliki akses |
 | 404 | Data / endpoint tidak ditemukan |
-| 409 | Konflik data (email/nama kategori ganda, perpindahan status tidak valid, masih ada pesanan) |
+| 409 | Konflik data (email/nama kategori ganda, perpindahan status tidak valid, masih ada pesanan, kuota tidak cukup, status pesanan tidak sesuai) |
 | 422 | Validasi input gagal |
 | 429 | Terlalu banyak percobaan login |
 | 500 / 503 | Kesalahan server / database tidak dapat diakses |
@@ -272,10 +288,13 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 - [x] Smoke test bertambah menjadi 10 test
 - [x] Deploy awal ke Vercel + Supabase (region Singapura)
 
-### ⏳ Minggu 3 — Pesanan, Ulasan, Finalisasi
+### 🔄 Minggu 3 — Pesanan, Ulasan, Finalisasi
 
-- [ ] CRUDS Pesanan (transaksi & penguncian kuota), bayar simulasi, batal, kedaluwarsa
-- [ ] Check-in E-Ticket oleh Organizer
+- [x] CRUDS Pesanan (transaksi & penguncian kuota), bayar simulasi, batal, kedaluwarsa
+- [x] Daftar pesanan event, ringkasan penjualan, dan check-in E-Ticket oleh Organizer
+- [x] Perbaikan validasi: nilai berupa array ditolak dengan 422
+- [x] Smoke test bertambah menjadi 14 test
 - [ ] CRUDS Ulasan
+- [ ] Chatbot dan tampilannya (fitur tambahan)
 - [ ] (Opsional) Upload poster event (Multer + cloud storage)
 - [ ] Finalisasi Swagger, deployment, dan README
