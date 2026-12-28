@@ -1,0 +1,195 @@
+{
+  "tags": [
+    {
+      "name": "Chatbot",
+      "description": "Asisten tanya jawab berbasis aturan. Tampilannya tersedia di /chatbot"
+    }
+  ],
+  "schemas": {
+    "ChatRequest": {
+      "type": "object",
+      "required": [
+        "pesan"
+      ],
+      "properties": {
+        "pesan": {
+          "type": "string",
+          "example": "Ada konser rock di Jakarta?",
+          "maxLength": 300
+        },
+        "id_event": {
+          "type": "integer",
+          "example": 1,
+          "description": "Opsional. Event yang sedang dibahas (id_event dari jawaban sebelumnya), untuk pertanyaan lanjutan seperti \"lokasinya di mana?\""
+        }
+      }
+    },
+    "ChatEventCard": {
+      "type": "object",
+      "properties": {
+        "id_event": {
+          "type": "integer",
+          "example": 1
+        },
+        "judul": {
+          "type": "string",
+          "example": "Jakarta Rock Night"
+        },
+        "genre": {
+          "type": "string",
+          "example": "Rock"
+        },
+        "kota": {
+          "type": "string",
+          "example": "Jakarta"
+        },
+        "nama_venue": {
+          "type": "string",
+          "example": "Istora Senayan"
+        },
+        "tanggal_mulai": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2027-01-24T11:00:00.000Z"
+        },
+        "harga_terendah": {
+          "type": "number",
+          "nullable": true,
+          "example": 250000
+        }
+      }
+    },
+    "ChatAnswer": {
+      "type": "object",
+      "properties": {
+        "intent": {
+          "type": "string",
+          "description": "Maksud pertanyaan yang dikenali",
+          "enum": [
+            "cari_event",
+            "info",
+            "harga",
+            "jadwal",
+            "lokasi",
+            "lineup",
+            "artis",
+            "rating",
+            "pesanan_saya",
+            "cara_pesan",
+            "cara_bayar",
+            "batal",
+            "eticket",
+            "cara_ulasan",
+            "sapaan",
+            "bantuan",
+            "terima_kasih",
+            "tidak_paham"
+          ]
+        },
+        "balasan": {
+          "type": "string",
+          "example": "Event genre Rock di Jakarta:"
+        },
+        "kartu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ChatEventCard"
+          }
+        },
+        "saran": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "example": [
+            "Harga tiket Jakarta Rock Night"
+          ],
+          "description": "Pertanyaan lanjutan yang dapat dijadikan tombol"
+        },
+        "id_event": {
+          "type": "integer",
+          "example": 1,
+          "nullable": true
+        }
+      }
+    },
+    "ChatResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/components/schemas/ChatAnswer"
+        }
+      }
+    }
+  },
+  "paths": {
+    "/chatbot": {
+      "post": {
+        "tags": [
+          "Chatbot"
+        ],
+        "summary": "Kirim pertanyaan ke chatbot (User)",
+        "description": "Role: USER. Jawaban diambil dari database; pesanan yang ditampilkan hanya milik User yang login. Maksimal 30 pesan per menit.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              },
+              "example": {
+                "pesan": "Ada konser rock di Jakarta?"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Jawaban chatbot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Role tidak sesuai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "description": "Terlalu banyak pesan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

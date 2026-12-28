@@ -7,7 +7,8 @@ const modules = [
   require('./modules/lineup.json'),
   require('./modules/ticketCategory.json'),
   require('./modules/order.json'),
-  require('./modules/review.json')
+  require('./modules/review.json'),
+  require('./modules/chatbot.json')
 ];
 
 const openapi = {
