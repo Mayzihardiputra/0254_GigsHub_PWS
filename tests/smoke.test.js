@@ -233,3 +233,23 @@ test('Nilai berupa array ditolak dengan 422, bukan error 500', async () => {
   assert.equal(await send('GET', '/orders?page=1&page=2'), 422);
   assert.equal(await send('POST', '/auth/login', { email: 'user@gigshub.id', password: ['Password123'] }), 422);
 });
+
+test('Endpoint ulasan menerapkan role dan validasi input', async () => {
+  const send = (method, path, role, body) => fetch(`${base}/api${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token.signAccessToken({ id_user: 1, role })}`
+    },
+    body: body && JSON.stringify(body)
+  });
+
+  assert.equal((await send('POST', '/events/1/reviews', 'ORGANIZER', {})).status, 403);
+  assert.equal((await send('GET', '/organizer/events/1/reviews', 'USER')).status, 403);
+  assert.equal((await send('GET', '/reviews/me?rating=6', 'USER')).status, 422);
+
+  const invalid = await send('POST', '/events/1/reviews', 'USER', { rating: 6, komentar: '   pendek   ' });
+  assert.equal(invalid.status, 422);
+  const fields = (await invalid.json()).errors.map((e) => e.field);
+  assert.deepEqual(fields.sort(), ['komentar', 'rating']);
+});
