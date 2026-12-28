@@ -11,7 +11,8 @@ const modules = [
   { prefix: '/lineups', router: require('./lineupRoutes') },
   { prefix: '/ticket-categories', router: require('./ticketCategoryRoutes') },
   { prefix: '/orders', router: require('./orderRoutes') },
-  { prefix: '/reviews', router: require('./reviewRoutes') }
+  { prefix: '/reviews', router: require('./reviewRoutes') },
+  { prefix: '/chatbot', router: require('./chatbotRoutes') }
 ];
 
 modules.forEach(({ prefix, router: moduleRouter }) => router.use(prefix, moduleRouter));

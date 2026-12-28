@@ -9,4 +9,13 @@ const loginLimiter = rateLimit({
   message: { message: 'Terlalu banyak percobaan login. Coba lagi dalam 1 menit.' }
 });
 
-module.exports = { loginLimiter };
+// Maksimal 30 pesan chatbot per menit per alamat IP agar tidak membebani database.
+const chatbotLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Terlalu banyak pesan. Coba lagi dalam 1 menit.' }
+});
+
+module.exports = { loginLimiter, chatbotLimiter };
