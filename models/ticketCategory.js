@@ -1,4 +1,6 @@
 // Tabel ticket_categories (SRS 6.4 - Tabel 6.5)
+const { decimalGetter } = require('../utils/decimal');
+
 module.exports = (sequelize, DataTypes) => {
   const TicketCategory = sequelize.define('TicketCategory', {
     id_kategori_tiket: {
@@ -19,11 +21,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
       validate: { min: 0 },
-      // PostgreSQL mengembalikan DECIMAL sebagai teks; diubah ke angka untuk JSON.
-      get() {
-        const value = this.getDataValue('harga');
-        return value === null || value === undefined ? value : Number(value);
-      }
+      get: decimalGetter('harga')
     },
     kuota: {
       type: DataTypes.INTEGER,

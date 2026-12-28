@@ -1,4 +1,6 @@
 // Tabel orders (SRS 6.4 - Tabel 6.6)
+const { decimalGetter } = require('../utils/decimal');
+
 module.exports = (sequelize, DataTypes) => {
   const Order = sequelize.define('Order', {
     id_order: {
@@ -29,12 +31,14 @@ module.exports = (sequelize, DataTypes) => {
     harga_satuan: {
       type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
-      validate: { min: 0 }
+      validate: { min: 0 },
+      get: decimalGetter('harga_satuan')
     },
     total_harga: {
       type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
-      validate: { min: 0 }
+      validate: { min: 0 },
+      get: decimalGetter('total_harga')
     },
     status_order: {
       type: DataTypes.ENUM('MENUNGGU_PEMBAYARAN', 'LUNAS', 'DIBATALKAN', 'KEDALUWARSA'),
