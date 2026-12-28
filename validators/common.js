@@ -7,8 +7,13 @@ const idParam = param('id')
   .isInt({ min: 1, max: MAX_INT }).withMessage('ID harus berupa angka positif.')
   .toInt();
 
+// Array ditolak karena express-validator memeriksa isinya satu per satu, sehingga [3] lolos sebagai angka.
+const single = (chain) => chain
+  .custom((value) => !Array.isArray(value)).withMessage('Nilai tidak boleh berupa array.')
+  .bail();
+
 // Pada mode update (partial) field boleh tidak dikirim; nilainya tidak berubah.
-const field = (name, partial) => (partial ? body(name).optional() : body(name));
+const field = (name, partial) => single(partial ? body(name).optional() : body(name));
 
 // Teks wajib.
 const textField = (name, label, max, partial) => field(name, partial)
@@ -51,14 +56,13 @@ const queryText = (name) => query(name)
   .trim()
   .isLength({ max: 150 }).withMessage(`Parameter ${name} maksimal 150 karakter.`);
 
-const queryEnum = (name, values) => query(name)
-  .optional({ values: 'falsy' })
+const queryEnum = (name, values) => single(query(name).optional({ values: 'falsy' }))
   .isIn(values).withMessage(`Parameter ${name} harus salah satu dari: ${values.join(', ')}.`);
 
 // Paginasi default 10 item per halaman (NFR-05).
 const paginationRules = [
-  query('page').default(1).isInt({ min: 1, max: 100000 }).withMessage('page harus bilangan bulat minimal 1.').toInt(),
-  query('limit').default(10).isInt({ min: 1, max: 50 }).withMessage('limit harus bilangan bulat 1-50.').toInt()
+  single(query('page').default(1)).isInt({ min: 1, max: 100000 }).withMessage('page harus bilangan bulat minimal 1.').toInt(),
+  single(query('limit').default(10)).isInt({ min: 1, max: 50 }).withMessage('limit harus bilangan bulat 1-50.').toInt()
 ];
 
 module.exports = {

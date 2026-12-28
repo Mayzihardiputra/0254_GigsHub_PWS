@@ -17,6 +17,8 @@ const registerRules = [
     .trim()
     .matches(/^(\+62|0)8[0-9]{7,12}$/).withMessage('Nomor telepon tidak valid (contoh: 081234567890).'),
   body('password')
+    .isString().withMessage('Password wajib diisi berupa teks.')
+    .bail()
     .notEmpty().withMessage('Password wajib diisi.')
     .isLength({ min: 8 }).withMessage('Password minimal 8 karakter.')
     .isLength({ max: 72 }).withMessage('Password maksimal 72 karakter.'),
@@ -37,6 +39,8 @@ const loginRules = [
     .isEmail().withMessage('Format email tidak valid.')
     .toLowerCase(),
   body('password')
+    .isString().withMessage('Password wajib diisi berupa teks.')
+    .bail()
     .notEmpty().withMessage('Password wajib diisi.')
 ];
 
