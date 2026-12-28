@@ -146,7 +146,7 @@ memakai `ON DELETE RESTRICT` agar riwayat transaksi aman; `lineups` dan `reviews
 3. Salin `.env.example` menjadi `.env`, isi `DB_PASS` serta `JWT_ACCESS_SECRET` dan `JWT_REFRESH_SECRET`
    (buat secret acak dengan `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`).
 4. Buat tabel: `npm run db:sync`
-5. Isi data demo (2 akun, 2 event, lineup, dan kategori tiket): `npm run db:seed`
+5. Isi data demo (3 akun, 3 event, lineup, kategori tiket, pesanan, dan ulasan): `npm run db:seed`
 6. Jalankan server: `npm run dev` (atau `npm start`)
 7. Buka Swagger UI: http://localhost:3000/api-docs
 8. Jalankan test: `npm test`
@@ -157,6 +157,10 @@ memakai `ON DELETE RESTRICT` agar riwayat transaksi aman; `lineups` dan `reviews
 |---|---|---|
 | ORGANIZER | organizer@gigshub.id | Password123 |
 | USER | user@gigshub.id | Password123 |
+| USER | sari@gigshub.id | Password123 |
+
+Untuk mencoba ulasan, gunakan event `Surabaya Indie Fest` yang sudah berlangsung. Akun `user@gigshub.id`
+memiliki tiket LUNAS tetapi belum menulis ulasan; ID event-nya terlihat pada `GET /api/orders`.
 
 ## Autentikasi
 
@@ -199,7 +203,11 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 | PATCH | `/api/orders/{id}/cancel` | User pemilik | Batalkan pesanan, kuota kembali | ✅ |
 | GET | `/api/organizer/events/{id}/orders?q=&status=&checkin=&page=&limit=` | Organizer pemilik | Daftar pesanan event dan ringkasan penjualan | ✅ |
 | PATCH | `/api/organizer/orders/check-in` | Organizer pemilik | Check-in dengan kode E-Ticket | ✅ |
-| GET/POST/PUT/DELETE | `/api/.../reviews` | User / Organizer | CRUDS Ulasan | ⏳ Minggu 3 |
+| GET | `/api/events/{id}/reviews?q=&rating=&page=&limit=` | User | Daftar dan pencarian ulasan event, ringkasan rating | ✅ |
+| POST | `/api/events/{id}/reviews` | User pemilik tiket LUNAS | Tulis ulasan | ✅ |
+| GET | `/api/reviews/me?q=&rating=&page=&limit=` | User | Daftar dan pencarian ulasan miliknya | ✅ |
+| PUT / DELETE | `/api/reviews/{id}` | User penulis | Ubah / hapus ulasan | ✅ |
+| GET | `/api/organizer/events/{id}/reviews?q=&rating=&page=&limit=` | Organizer pemilik | Daftar dan pencarian ulasan event miliknya | ✅ |
 
 ### Aturan Bisnis
 
@@ -227,6 +235,11 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 - Hanya pesanan `MENUNGGU_PEMBAYARAN` yang dapat dibayar atau dibatalkan, dan hanya `DIBATALKAN` /
   `KEDALUWARSA` yang dapat dihapus dari riwayat (soft-delete).
 - Pembayaran hanya simulasi. Kode E-Ticket terbit setelah `LUNAS` dan hanya dapat dipakai check-in satu kali.
+
+**Ulasan**
+- Hanya untuk User yang memiliki pesanan `LUNAS` pada event tersebut, dan setelah event dimulai.
+- Satu ulasan per User untuk setiap event, dengan rating 1–5 dan komentar 10–500 karakter.
+- Ulasan hanya dapat diubah atau dihapus oleh penulisnya. Organizer hanya dapat membaca ulasan event miliknya.
 
 **Umum**
 - `PUT` cukup berisi field yang ingin diubah.
@@ -293,8 +306,9 @@ Format response sukses `{ "message", "data" }`, response error `{ "message", "er
 - [x] CRUDS Pesanan (transaksi & penguncian kuota), bayar simulasi, batal, kedaluwarsa
 - [x] Daftar pesanan event, ringkasan penjualan, dan check-in E-Ticket oleh Organizer
 - [x] Perbaikan validasi: nilai berupa array ditolak dengan 422
-- [x] Smoke test bertambah menjadi 14 test
-- [ ] CRUDS Ulasan
+- [x] CRUDS Ulasan dan ringkasan rating event
+- [x] Seeder event yang sudah berlangsung untuk mencoba ulasan
+- [x] Smoke test bertambah menjadi 15 test
 - [ ] Chatbot dan tampilannya (fitur tambahan)
 - [ ] (Opsional) Upload poster event (Multer + cloud storage)
 - [ ] Finalisasi Swagger, deployment, dan README
