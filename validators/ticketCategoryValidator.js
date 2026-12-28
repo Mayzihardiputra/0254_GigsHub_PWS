@@ -10,7 +10,8 @@ const ticketCategoryFields = (partial) => [
   field('harga', partial)
     .isDecimal({ decimal_digits: '0,2' }).withMessage('Harga harus berupa angka, maksimal 2 desimal.')
     .bail()
-    .isFloat({ min: 0, max: 9999999999.99 }).withMessage('Harga harus antara 0 dan 9999999999.99.')
+    // Batas atas menjaga total 10 tiket tetap muat pada kolom DECIMAL(12,2).
+    .isFloat({ min: 0, max: 999999999.99 }).withMessage('Harga harus antara 0 dan 999999999.99.')
     .toFloat(),
   intField('kuota', 'Kuota', { min: 1, max: 1000000 }, partial),
   intField('maks_per_pesanan', 'Maksimal tiket per pesanan', { min: 1, max: 10 }, true),
